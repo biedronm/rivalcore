@@ -482,7 +482,7 @@ function lineChart$1(series, o = {}) {
   const leg = series.length > 1 || o.legend || bd ? `<div class="leg">${series.filter((s) => s.name).map((s) => `<span><i style="background:${s.color}${s.dash ? ";opacity:.5" : ""}"></i>${esc$8(s.name)}</span>`).join("")}${bd ? `<span class="nodatalg"><i></i>${esc$8(bd.legend || "brak danych — nie zero")}</span>` : ""}</div>` : "";
   return `<svg class="gch" viewBox="0 0 ${W2} ${H}" role="img" aria-label="${esc$8(o.title || "wykres")}" data-gr="0" data-gu="abs" data-rv="${attrEsc(JSON.stringify(P2))}">${gchBody(P2, 0)}</svg>${ctl}${leg}`;
 }
-const RCV = "31.9";
+const RCV = "31.10";
 const AD_FIELDS = ["source", "id", "brandId", "brand", "start", "end", "days", "active", "format", "reach", "reachR", "impr", "text", "title", "platforms", "countries"];
 function makeAd(sourceFields, common) {
   const ad = Object.assign({}, sourceFields, common);
@@ -2129,7 +2129,7 @@ const TT = {
     if (!tabs.some((t) => t[0] === this[key])) this[key] = tabs[0][0];
     const head = `<div class="gres-head"><div><div class="kicker-s">TikTok · biblioteka reklam (Commercial Content API)</div><h2>${isCmp ? "Porównanie marek" : esc$6(r.name)}<span class="sub"> · ${esc$6(M.countries)}</span></h2></div>
       <div class="row"><button class="ghost mini" data-tx="xlsx" type="button">Excel</button><button class="ghost mini" data-tx="md" type="button">Plik dla AI</button><button class="ghost mini" data-tx="json" type="button">Zapisz analizę</button></div></div>
-      <div class="gmeta"><span>stan danych ${dPL$2(M.asof)}</span><span>okres ${dPL$2(M.start)} – ${dPL$2(M.asof)} · ${__dn(M.pDays)}</span>${M.prev ? `<span>porównanie: ${dPL$2(M.prev.s)} – ${dPL$2(M.prev.e)}</span>` : `<span>bez okresu porównawczego</span>`}<span>reklamy opublikowane ${dPL$2(fmtYmd(M.range.min))} – ${dPL$2(fmtYmd(M.range.max))}</span></div>
+      <div class="gmeta">${catActive() ? `<span class="warnpill">cała marka, bez zawężenia do kategorii „${esc$6(catLabel())}” (TikTok nie podaje tekstów reklam w zbiorze)</span>` : ""}<span>stan danych ${dPL$2(M.asof)}</span><span>okres ${dPL$2(M.start)} – ${dPL$2(M.asof)} · ${__dn(M.pDays)}</span>${M.prev ? `<span>porównanie: ${dPL$2(M.prev.s)} – ${dPL$2(M.prev.e)}</span>` : `<span>bez okresu porównawczego</span>`}<span>reklamy opublikowane ${dPL$2(fmtYmd(M.range.min))} – ${dPL$2(fmtYmd(M.range.max))}</span></div>
       ${this.warnings()}
       <div class="tabs1" style="margin-top:14px">${R.length > 1 ? `<button type="button" class="t1${isCmp ? " on" : ""}" data-tv="cmp">Porównanie</button>` : ""}${R.map((x, i) => `<button type="button" class="t1${!isCmp && r === x ? " on" : ""}" data-tv="${i}"><i class="sw" style="background:${x.color}"></i>${esc$6(x.name)}</button>`).join("")}</div>
       <div class="tabs2">${tabs.map(([k, l]) => `<button type="button" class="t2${this[key] === k ? " on" : ""}" data-ttab="${k}">${l}</button>`).join("")}</div>`;
@@ -2859,17 +2859,194 @@ function loaderRender() {
       <span class="ld-txt">${esc$9(j.text)}</span>
       <span class="ld-n">${j.n != null ? fmt(j.n) + " reklam" : ""}</span></li>`).join("")}</ul>`;
 }
+const normCdf = (x) => {
+  const t = 1 / (1 + 0.2316419 * Math.abs(x)), d = 0.3989423 * Math.exp(-x * x / 2);
+  const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+  return x > 0 ? 1 - p : p;
+};
+function normInv(p) {
+  const a = [-39.69683028665376, 220.9460984245205, -275.9285104469687, 138.357751867269, -30.66479806614716, 2.506628277459239];
+  const b = [-54.47609879822406, 161.5858368580409, -155.6989798598866, 66.80131188771972, -13.28068155288572];
+  const c = [-0.007784894002430293, -0.3223964580411365, -2.400758277161838, -2.549732539343734, 4.374664141464968, 2.938163982698783];
+  const d = [0.007784695709041462, 0.3224671290700398, 2.445134137142996, 3.754408661907416];
+  const pl = 0.02425;
+  if (p < pl) {
+    const q2 = Math.sqrt(-2 * Math.log(p));
+    return (((((c[0] * q2 + c[1]) * q2 + c[2]) * q2 + c[3]) * q2 + c[4]) * q2 + c[5]) / ((((d[0] * q2 + d[1]) * q2 + d[2]) * q2 + d[3]) * q2 + 1);
+  }
+  if (p > 1 - pl) {
+    const q2 = Math.sqrt(-2 * Math.log(1 - p));
+    return -(((((c[0] * q2 + c[1]) * q2 + c[2]) * q2 + c[3]) * q2 + c[4]) * q2 + c[5]) / ((((d[0] * q2 + d[1]) * q2 + d[2]) * q2 + d[3]) * q2 + 1);
+  }
+  const q = p - 0.5, r = q * q;
+  return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+}
+const PROB_LEVELS = [99, 95, 90, 80, 50];
+const probState = {};
+function probDefaults(r) {
+  const u = r && r.s && r.s.used, o = u || opts();
+  return { cpmMin: o.cpmMin, cpmMax: o.cpmMax, freqMin: o.freqMin, freqMax: o.freqMax, conf: 80, reachU: 25, period: "month", fill: true };
+}
+function probGet(r) {
+  const d = probDefaults(r), st = probState[r.uid];
+  if (!st) return probState[r.uid] = d;
+  if (!st.touched) Object.assign(st, { cpmMin: d.cpmMin, cpmMax: d.cpmMax, freqMin: d.freqMin, freqMax: d.freqMax });
+  return st;
+}
+function probModel(r, st) {
+  const act = r.rows.filter((x) => x.active);
+  const withR = act.filter((x) => x.rpd != null);
+  const cover = act.length ? withR.length / act.length : 1;
+  let base;
+  if (st.period === "last30") {
+    const w0 = todayUTC - 29 * DAY$4;
+    base = 0;
+    for (const x of r.rows) {
+      if (x.rpd == null) continue;
+      const ov = Math.round((Math.min(x.end, todayUTC) - Math.max(x.start, w0)) / DAY$4) + 1;
+      if (ov > 0) base += x.rpd * ov;
+    }
+  } else base = withR.reduce((a, x) => a + x.rpd, 0) * (st.period === "day" ? 1 : 30);
+  if (st.fill && cover > 0 && cover < 1 && st.period !== "last30") base /= cover;
+  const z = normInv(0.5 + st.conf / 200);
+  const lnMid = (a, b) => (Math.log(a) + Math.log(b)) / 2, lnSig = (a, b) => Math.max(1e-6, (Math.log(b) - Math.log(a)) / (2 * z));
+  const cMin = Math.max(0.01, Math.min(st.cpmMin, st.cpmMax)), cMax = Math.max(cMin * 1.0001, st.cpmMax, st.cpmMin);
+  const fMin = Math.max(1, Math.min(st.freqMin, st.freqMax)), fMax = Math.max(fMin * 1.0001, st.freqMax, st.freqMin);
+  const sc = lnSig(cMin, cMax), sf = lnSig(fMin, fMax), sr = Math.log(1 + st.reachU / 100) / 1.645;
+  const sigma = Math.sqrt(sc * sc + sf * sf + sr * sr);
+  const mu = base > 0 ? Math.log(base / 1e3) + lnMid(cMin, cMax) + lnMid(fMin, fMax) : -Infinity;
+  const q = (p) => base > 0 ? Math.exp(mu + sigma * normInv(p)) : 0;
+  return {
+    base,
+    cover,
+    active: act.length,
+    withR: withR.length,
+    mu,
+    sigma,
+    sc,
+    sf,
+    sr,
+    z,
+    used: { cMin, cMax, fMin, fMax },
+    median: q(0.5),
+    mean: base > 0 ? Math.exp(mu + sigma * sigma / 2) : 0,
+    levels: PROB_LEVELS.map((L) => ({ L, lo: q(0.5 - L / 200), hi: q(0.5 + L / 200) })),
+    pAbove: (x) => base > 0 && x > 0 ? 1 - normCdf((Math.log(x) - mu) / sigma) : x <= 0 ? 1 : 0,
+    q
+  };
+}
+const ciCache = /* @__PURE__ */ new WeakMap();
+function ciMul(r) {
+  const key = r && r.s && r.s.used || r;
+  if (ciCache.has(key)) return ciCache.get(key);
+  const st = probDefaults(r);
+  const z = normInv(0.5 + st.conf / 200);
+  const lnSig = (a, b) => Math.max(1e-6, (Math.log(b) - Math.log(a)) / (2 * z));
+  const cMin = Math.max(0.01, Math.min(st.cpmMin, st.cpmMax)), cMax = Math.max(cMin * 1.0001, st.cpmMax, st.cpmMin);
+  const fMin = Math.max(1, Math.min(st.freqMin, st.freqMax)), fMax = Math.max(fMin * 1.0001, st.freqMax, st.freqMin);
+  const sc = lnSig(cMin, cMax), sf = lnSig(fMin, fMax), sr = Math.log(1 + st.reachU / 100) / 1.645;
+  const sigma = Math.sqrt(sc * sc + sf * sf + sr * sr);
+  const k80 = normInv(0.9);
+  const out = { sigma, lo: Math.exp(-k80 * sigma), hi: Math.exp(k80 * sigma), conf: st.conf, reachU: st.reachU };
+  ciCache.set(key, out);
+  return out;
+}
+const CI_TIP = "Przedział 80%: przy przyjętych założeniach CPM, częstotliwości i dokładności zasięgu Meta w czterech przypadkach na pięć prawdziwa kwota mieści się w tym przedziale. Model log-normalny — ten sam, co w zakładce „Prawdopodobny budżet”.";
+function ciRange(r, v, f) {
+  if (!(v > 0)) return "";
+  const m = ciMul(r), lo = roundNice(v * m.lo), hi = roundNice(v * m.hi);
+  return f ? `${f(lo)}–${f(hi)}` : fmtKR(lo, hi);
+}
+const ciNote = (r, v, f) => !(v > 0) ? "" : `<small class="ci" title="${esc$9(CI_TIP)}">80% szans: ${ciRange(r, v, f)} zł</small>`;
+const periodLabel$1 = (p) => ({ month: "miesięcznie (przy obecnej aktywności)", last30: "w ostatnich 30 dniach", day: "dziennie (obecnie)" })[p];
+const roundNice = (v) => {
+  if (v <= 0) return 0;
+  const e = Math.pow(10, Math.floor(Math.log10(v)) - 1);
+  return Math.round(v / e) * e;
+};
+function probChart(m) {
+  if (!(m.base > 0)) return NODATA;
+  const W2 = 640, H = 175, L = 14, R = 14, T = 10, B = 36;
+  const x0 = m.q(2e-3), x1 = m.q(0.998);
+  const lx0 = Math.log(x0), lx1 = Math.log(x1);
+  const X = (v) => L + (W2 - L - R) * (Math.log(v) - lx0) / (lx1 - lx0);
+  const dens = (v) => {
+    const zz = (Math.log(v) - m.mu) / m.sigma;
+    return Math.exp(-zz * zz / 2);
+  };
+  const pts = [];
+  for (let i = 0; i <= 160; i++) {
+    const v = Math.exp(lx0 + (lx1 - lx0) * i / 160);
+    pts.push([X(v), T + (H - T - B) * (1 - dens(v))]);
+  }
+  const band = (lo, hi, fill) => {
+    const p = pts.filter(([x]) => x >= X(lo) && x <= X(hi));
+    if (!p.length) return "";
+    return `<polygon points="${X(lo)},${H - B} ${p.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ")} ${X(hi)},${H - B}" fill="${fill}"/>`;
+  };
+  const shades = ["var(--a1)", "var(--a2)", "var(--a3)", "var(--a4)", "var(--a5)"];
+  const ticks = [m.levels[0].lo, m.levels[3].lo, m.median, m.levels[3].hi, m.levels[0].hi];
+  return `<svg class="lc" viewBox="0 0 ${W2} ${H}">
+    ${m.levels.map((lv, i) => band(lv.lo, lv.hi, shades[i])).join("")}
+    <polyline fill="none" stroke="var(--text)" stroke-width="1.5" points="${pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ")}"/>
+    <line x1="${X(m.median)}" x2="${X(m.median)}" y1="${T}" y2="${H - B}" stroke="var(--c1)" stroke-width="2" stroke-dasharray="4 3"/>
+    <line x1="${L}" x2="${W2 - R}" y1="${H - B}" y2="${H - B}" class="grid"/>
+    ${ticks.map((t, i) => `<text x="${X(t)}" y="${H - B + 16}" text-anchor="middle" style="${i === 2 ? "font-weight:700;fill:var(--c1)" : ""}">${fmtK(roundNice(t))}</text>`).join("")}
+    <text x="${W2 / 2}" y="${H - 4}" text-anchor="middle">szacowany wydatek (zł, skala logarytmiczna) · pomarańczowa linia = najbardziej prawdopodobna wartość</text>
+  </svg>`;
+}
+function probLadder(m) {
+  if (!(m.base > 0)) return "";
+  const lx0 = Math.log(m.levels[0].lo), lx1 = Math.log(m.levels[0].hi);
+  const P2 = (v) => (Math.log(v) - lx0) / (lx1 - lx0) * 100;
+  const shades = ["var(--a1)", "var(--a2)", "var(--a3)", "var(--a4)", "var(--a5)"];
+  return `<div class="ladder">${m.levels.map((lv, i) => `<div class="lr"${WHY.level(m, lv)}><b>${lv.L}%</b>
+      <div class="lt"><div class="lb" style="left:${P2(lv.lo)}%;width:${P2(lv.hi) - P2(lv.lo)}%;background:${shades[i]}"></div><div class="lm" style="left:${P2(m.median)}%"></div></div>
+      <span>${fmt(roundNice(lv.lo))} – ${fmt(roundNice(lv.hi))} zł</span></div>`).join("")}</div>`;
+}
+function probSens(m) {
+  const tot = m.sc ** 2 + m.sf ** 2 + m.sr ** 2;
+  return hbars$1([["Stawka CPM", m.sc ** 2], ["Częstotliwość", m.sf ** 2], ["Dokładność zasięgu", m.sr ** 2]], tot, { labelW: 150 }) + `<div class="note">Udział w niepewności wyniku — zawężenie zakresu z największym udziałem najbardziej zwęzi przedziały.</div>`;
+}
+function probResults(r, st, pdf) {
+  const m = probModel(r, st);
+  if (!(m.base > 0)) return see("Brak aktywnych reklam z danymi o zasięgu w wybranym okresie — nie da się oszacować budżetu.");
+  const L99 = m.levels[0], L80 = m.levels[3], L50 = m.levels[4];
+  return `${see(`Przy przyjętych założeniach model daje <b>99% szans</b>, że ${esc$9(r.pageName)} wydaje ${periodLabel$1(st.period)} <b>${fmt(roundNice(L99.lo))}–${fmt(roundNice(L99.hi))} zł</b>, <b>80% szans</b> na ${fmt(roundNice(L80.lo))}–${fmt(roundNice(L80.hi))} zł i <b>50% szans</b> na ${fmt(roundNice(L50.lo))}–${fmt(roundNice(L50.hi))} zł. Najbardziej prawdopodobna wartość: <b>~${fmt(roundNice(m.median))} zł</b>.${st.period === "month" && Math.abs(m.median - r.s.miesSr) / Math.max(1, r.s.miesSr) > 0.03 ? ` <span class="sub">Przegląd pokazuje ~${fmt(r.s.miesSr)} zł, bo liczy na założeniach globalnych — tutaj działają założenia zmienione w tej zakładce.</span>` : ""}`)}
+    ${blk("[p]Przedziały prawdopodobieństwa", probLadder(m) + `<div class="note">Im wyższe prawdopodobieństwo, tym szerszy przedział. Pomarańczowa kreska = mediana (50% szans, że wydatek jest niższy, 50% — że wyższy).</div>`)}
+    ${blk("[p]Rozkład możliwych wydatków", `<div${WHY.prob(r, m, st)}>${probChart(m)}</div>`)}
+    <div class="two">
+      ${blk("[p]Sprawdź konkretną kwotę", pdf ? `<ul class="lines">${[0.5, 1, 2].map((k) => roundNice(m.median * k)).map((x) => `<li>Więcej niż ${fmt(x)} zł: <b>${Math.round(m.pAbove(x) * 100)}%</b> szans</li>`).join("")}</ul>` : `<div class="row" style="flex-wrap:nowrap"><span>Więcej niż</span><input id="probX" type="number" min="0" step="1000" value="${roundNice(m.median)}" style="max-width:150px"><span>zł</span></div>
+          <div id="probXout" class="probx"></div>`)}
+      ${blk("[p]Co najbardziej wpływa na niepewność", probSens(m))}
+    </div>
+    <div class="note">Podstawa: ${m.withR} z ${m.active} aktywnych reklam ma dane o zasięgu${m.cover < 1 ? st.fill && st.period !== "last30" ? ` — brakujące doszacowano proporcjonalnie (×${(1 / m.cover).toFixed(2).replace(".", ",")})` : " — reklam bez zasięgu nie doszacowano" : ""}. Suma ${st.period === "day" ? "dziennego" : st.period === "last30" ? "zasięgo-dni z ostatnich 30 dni" : "dziennego zasięgu × 30 dni"}: ${fmt(m.base)}. Założenia: CPM ${String(+m.used.cMin.toFixed(2)).replace(".", ",")}–${String(+m.used.cMax.toFixed(2)).replace(".", ",")} zł i częstotliwość ${String(+m.used.fMin.toFixed(2)).replace(".", ",")}–${String(+m.used.fMax.toFixed(2)).replace(".", ",")}${Math.min(st.freqMin, st.freqMax) < 1 ? " (częstotliwość nie może być niższa niż 1 — przyjęto 1)" : ""} — każdy zakres traktowany jako przedział ${st.conf}% pewności; dokładność zasięgu Meta ±${st.reachU}%. To prawdopodobieństwa <b>w ramach modelu</b>: jeśli rzeczywiste stawki są poza podanym zakresem, prawdziwy wydatek może wypaść poza przedziały.</div>`;
+}
+const bud = (r) => r && r.s ? r.s.budMo != null ? r.s.budMo : r.s.miesSr || 0 : 0;
+const budMin = (r) => r.s.budMin != null ? r.s.budMin : r.s.miesMin;
+const budMax = (r) => r.s.budMax != null ? r.s.budMax : r.s.miesMax;
+const budPer = (list2) => (list2 || []).some((r) => r && r.s && r.s.budBasis === "okres");
+const budTag = (list2) => budPer(list2) ? " (średnio w okresie)" : "";
 const PERIOD_METRICS = [["Nowe reklamy", "nowe", ""], ["Emitowane reklamy", "emitowane", ""], ["Nowe koncepty", "koncepty", ""], ["Szac. wyświetlenia", "wysw", ""], ["Szac. koszt (zł)", "koszt", ""], ["Zasięg w okresie", "reach", ""], ["Reklamy z ofertą (%)", "ofertaProc", "pp"], ["Średni rabat (%)", "rabatAvg", "pp"], ["Udział wideo (%)", "wideoProc", "pp"]];
 const periodDelta = (x, y, kind) => x == null || y == null ? null : kind === "pp" ? x - y : y ? Math.round((x - y) / y * 100) : null;
 const xlClean = (v) => typeof v !== "string" ? v : v.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, "").replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "").slice(0, 32e3);
+const XL_EST_SHEETS = ["Budżet — prawdopodobieństwo", "Założenia kosztu"];
+const XL_EST_COL = /koszt|wydatk|budżet|wyświetl/i;
+function xlNoEst(nm, aoa) {
+  if (XL_EST_SHEETS.includes(nm)) return null;
+  if (nm === "Społeczne i polityczne" || !aoa.length) return aoa;
+  const keep = aoa[0].map((h, i) => !XL_EST_COL.test(String(h ?? "")) ? i : -1).filter((i) => i >= 0);
+  const rows = aoa.filter((r, j) => j === 0 || !r.slice(0, 3).some((v) => typeof v === "string" && /^(Budżet|Wyświetlenia|Koszt.*|Szac\. (koszt|wyświetlenia|budżet).*)$/i.test(v.trim())));
+  return keep.length === aoa[0].length ? rows : rows.map((r) => keep.map((i) => r[i]));
+}
 function exportXlsx(asData = false) {
   const f = filters(), fl = filterLabel() || "brak";
   const main = results.find((r) => r.isMain);
-  const totCost = results.reduce((s, r) => s + r.s.miesSr, 0), totAct = results.reduce((s, r) => s + r.s.aktywne, 0);
+  const totCost = results.reduce((s, r) => s + bud(r), 0), totAct = results.reduce((s, r) => s + r.s.aktywne, 0);
   const dpct = (v, m) => m ? Math.round((v - m) / m * 100) : null;
   const S = {};
   const sheet = (name2, header) => S[name2] = [header];
-  const cmp = sheet("Porównanie", ["Strona", "Rola", "Indeks aktywności", "Aktywne reklamy", "Udział w aktywnych (%)", "Koszt mies. środek (PLN)", "Udział w wydatkach (%)", "Szac. wyświetlenia / mies.", "Nowe 30 dni", "Evergreeny", "Wyłączane ≤7 dni (%)", "Koncepty 90 dni", "Reklamy z ofertą (%)", "Średni rabat (%)", "Mediana ceny (zł)", "Wideo (%)", "CTA (%)", "Średni zasięg", "Dominująca grupa wieku", "Kobiety (%)", "Aktywne vs Ty (%)", "Koszt vs Ty (%)", "Tendencja"]);
+  const cmp = sheet("Porównanie", ["Strona", "Rola", "Indeks aktywności", "Aktywne reklamy", "Udział w aktywnych (%)", budPer(results) ? "Koszt mies. środek (PLN, średnio w okresie)" : "Koszt mies. środek (PLN)", "Udział w wydatkach (%)", "Szac. wyświetlenia / mies.", "Nowe 30 dni", "Evergreeny", "Wyłączane ≤7 dni (%)", "Koncepty 90 dni", "Reklamy z ofertą (%)", "Średni rabat (%)", "Mediana ceny (zł)", "Wideo (%)", "CTA (%)", "Średni zasięg", "Dominująca grupa wieku", "Kobiety (%)", "Aktywne vs Ty (%)", "Koszt vs Ty (%)", "Tendencja"]);
   const sum2 = sheet("Podsumowanie", ["Rola", "Marka (zapytanie)", "Strona", "page_id", "Obszar emisji", "Język", "Filtr", "Data", "Aktywne reklamy", "Reklamy", "Średni zasięg", "Mediana zasięgu", "Średni czas emisji (dni)", "Nowe 30 dni", "Nowe poprz. 30 dni", "Nowe 90 dni", "Nowe poprz. 90 dni", "Tendencja", `Evergreeny (≥${__dn(f.evDays)})`, "Dzienny zasięg aktywnych", "Koszt dzienny min", "Koszt dzienny max", "Koszt mies. min", "Koszt mies. max", "Koszt mies. środek", "Koszt ostatnie 30 dni", "Szac. wyświetlenia dziennie (środek)", "Szac. wyświetlenia / mies. min", "Szac. wyświetlenia / mies. max", "Szac. wyświetlenia / mies. środek", "Szac. wyświetlenia ost. 30 dni", "Szac. wyświetlenia łącznie (wszystkie reklamy)", "Indeks", ...INDEX_PARTS.map((x) => "Indeks: " + x[1]), "Założenia"]);
   const rec = sheet("Rekomendacje", ["Priorytet", "Obszar", "Rekomendacja", "Obserwacja", "Działanie", "Oczekiwany efekt", "Jak zmierzyć za 30 dni"]);
   const trend = sheet("Tendencja", ["Strona", "Miesiąc", "Nowe reklamy", "Emitowane reklamy", "Zasięg (rozłożony)", "Udział w zasięgu (%)"]);
@@ -2902,8 +3079,8 @@ function exportXlsx(asData = false) {
       r.idx.index,
       s.aktywne,
       totAct ? Math.round(s.aktywne / totAct * 1e3) / 10 : null,
-      s.miesSr,
-      totCost ? Math.round(s.miesSr / totCost * 1e3) / 10 : null,
+      bud(r),
+      totCost ? Math.round(bud(r) / totCost * 1e3) / 10 : null,
       s.wyswMiesSr,
       s.n30,
       s.evergreeny,
@@ -2918,7 +3095,7 @@ function exportXlsx(asData = false) {
       r.demo.demoTotal ? r.demo.topAge[0] : null,
       fem,
       main && !r.isMain ? dpct(s.aktywne, main.s.aktywne) : null,
-      main && !r.isMain ? dpct(s.miesSr, main.s.miesSr) : null,
+      main && !r.isMain ? dpct(bud(r), bud(main)) : null,
       r.trend
     ]);
     sum2.push([role, r.brand, r.pageName, r.pageId, regionLabel(r.region), r.lang || "dowolny", fl, iso(todayUTC), s.aktywne, s.lacznie, s.sredniZasieg, s.medianaZasiegu, s.sredniCzasEmisji, s.n30, s.p30, s.n90, s.p90, r.trend, s.evergreeny, s.dziennyZasieg, s.dzienMin, s.dzienMax, s.miesMin, s.miesMax, s.miesSr, s.ost30, s.wyswDzienSr, s.wyswMiesMin, s.wyswMiesMax, s.wyswMiesSr, s.wysw30, s.wyswLacznie, r.idx.index, ...INDEX_PARTS.map(([k]) => Math.round(r.idx.parts[k])), s.zalozenia]);
@@ -3029,7 +3206,12 @@ function exportXlsx(asData = false) {
     console.warn("ST.sheets", e);
   }
   const wb = XLSX.utils.book_new();
-  for (const [nm, aoa] of Object.entries(S)) {
+  const noEst = !estOn();
+  for (let [nm, aoa] of Object.entries(S)) {
+    if (noEst) {
+      aoa = xlNoEst(nm, aoa);
+      if (!aoa) continue;
+    }
     if ((nm === "Rabaty — lista" || nm === "Testy AB") && aoa.length < 2) continue;
     if (nm === "Porównanie" && results.length < 2) continue;
     if (nm === "Luki demograficzne" && aoa.length < 2) continue;
@@ -3268,7 +3450,32 @@ function aiTexts(r, n) {
   r.rows.forEach((x) => add(x, "inna"));
   return pick;
 }
+const MD_EST_COL = /koszt|wydatk|budżet|wyświetl/i;
+function mdNoEst(md) {
+  const out = [];
+  let drop = null;
+  for (let l of md.split("\n")) {
+    if (/^\|/.test(l)) {
+      const cells = l.split("|").slice(1, -1);
+      if (drop === null) drop = new Set(cells.map((c, i) => MD_EST_COL.test(c) && !/społeczn/i.test(c) ? i : -1).filter((i) => i >= 0));
+      if (drop.size >= cells.length - 1 && drop.size) continue;
+      l = "|" + cells.filter((c, i) => !drop.has(i)).join("|") + "|";
+    } else drop = null;
+    if (/^- (Założenia kosztu|Szacowane wyświetlenia|Trafność szacunku)/.test(l)) continue;
+    if (/^\d\. Koszty to \*\*estymacja modelowa\*\*/.test(l)) l = l.replace(/^(\d\.) .*/, "$1 Ten plik jest **bez estymacji wydatków**: nie zawiera szacowanego budżetu, kosztu ani wyświetleń. Nie podawaj kwot ani udziału w wydatkach.");
+    l = l.replace(/od \d{4}-\d{2}-\d{2} szacowany budżet: [^;]*; ?/g, "").replace(/, ~[\d\s,]+(?:tys\. |mln )?zł\)/g, ")").replace(/^- Koszty, indeks aktywności/, "- Indeks aktywności");
+    out.push(l);
+  }
+  return out.join("\n");
+}
 function buildAiMd(o) {
+  if (estOn()) return buildAiMd0(o);
+  return mdNoEst(buildAiMd0({ ...o, focus: (o.focus || []).filter((id) => {
+    const f = AI_FOCUS.find((x) => x[0] === id);
+    return !(f && f[3].length === 1 && f[3][0] === "budget");
+  }) }));
+}
+function buildAiMd0(o) {
   const sel2 = o.sel.length ? o.sel : results;
   const main = sel2.find((r) => r.isMain) || sel2[0], comps = sel2.filter((r) => r !== main);
   const M = main.pageName, multi = sel2.length > 1;
@@ -3276,6 +3483,7 @@ function buildAiMd(o) {
   const focus = AI_FOCUS.filter((x) => o.focus.includes(x[0]));
   const needs = /* @__PURE__ */ new Set(["base", ...focus.flatMap((x) => x[3])]);
   if (o.focus.includes("recs")) ["creative", "message", "offers", "audience", "budget", "calendar"].forEach((k) => needs.add(k));
+  if (!estOn()) needs.delete("budget");
   const fmtObj = AI_FORMATS.find((x) => x[0] === o.format) || AI_FORMATS[0];
   const L = [];
   const h = (t) => L.push(`
@@ -3353,11 +3561,12 @@ Indeks aktywności 0–100 ${TAG.p} (wagi: ${INDEX_PARTS.map(([, l, w]) => `${l.
 `);
   L.push(mdTable(["Marka", "Indeks", ...INDEX_PARTS.map((x) => x[1])], sel2.map((r) => [r.pageName, r.idx.index, ...INDEX_PARTS.map(([k]) => Math.round(r.idx.parts[k]))])));
   if (needs.has("budget")) {
-    const tot = sel2.reduce((a, r) => a + r.s.miesSr, 0), totA = sel2.reduce((a, r) => a + r.s.aktywne, 0);
+    const tot = sel2.reduce((a, r) => a + bud(r), 0), totA = sel2.reduce((a, r) => a + r.s.aktywne, 0), bp = budPer(sel2);
     h(`### Budżet i udział w głosie ${TAG.p}`);
+    if (bp) L.push("Koszt / mies. i udział w wydatkach to **średnia z wybranego okresu** przeliczona na miesiąc (reklamy emitowane w okresie, także już wyłączone). Prognoza przy obecnej aktywności jest w osobnej kolumnie.\n");
     L.push(mdTable(
-      ["Marka", "Szac. koszt / mies. (zł)", "Widełki / mies. (zł)", "Szac. koszt ost. 30 dni (zł)", "Szac. wyświetlenia / mies.", "Szac. wyświetlenia ost. 30 dni", "Udział w szac. wydatkach", "Udział w aktywnych reklamach " + TAG.c],
-      sel2.map((r) => [r.pageName, fmt(r.s.miesSr), `${fmt(r.s.miesMin)}–${fmt(r.s.miesMax)}`, fmt(r.s.ost30), `${fmt(r.s.wyswMiesSr)} (${fmt(r.s.wyswMiesMin)}–${fmt(r.s.wyswMiesMax)})`, fmt(r.s.wysw30), tot ? `${Math.round(r.s.miesSr / tot * 100)}%` : "—", totA ? `${Math.round(r.s.aktywne / totA * 100)}%` : "—"])
+      ["Marka", bp ? "Szac. koszt / mies. (zł, średnio w okresie)" : "Szac. koszt / mies. (zł)", "Widełki / mies. (zł)", ...bp ? ["Prognoza / mies. przy obecnej aktywności (zł)"] : [], "Szac. koszt ost. 30 dni (zł)", "Szac. wyświetlenia / mies.", "Szac. wyświetlenia ost. 30 dni", "Udział w szac. wydatkach", "Udział w aktywnych reklamach " + TAG.c],
+      sel2.map((r) => [r.pageName, fmt(bud(r)), `${fmt(budMin(r))}–${fmt(budMax(r))}`, ...bp ? [fmt(r.s.miesSr)] : [], fmt(r.s.ost30), `${fmt(r.s.wyswMiesSr)} (${fmt(r.s.wyswMiesMin)}–${fmt(r.s.wyswMiesMax)})`, fmt(r.s.wysw30), tot ? `${Math.round(bud(r) / tot * 100)}%` : "—", totA ? `${Math.round(r.s.aktywne / totA * 100)}%` : "—"])
     ));
     const keys = sel2[0].months.map((m) => m.key);
     const mt = keys.map((_, i) => sel2.reduce((a, r) => a + r.months[i].reach, 0));
@@ -3516,12 +3725,12 @@ Ważne daty i liczba nowych reklam w 30 dniach przed nimi ${TAG.c}:
     h(`### Automatyczne wnioski narzędzia ${TAG.x} — zweryfikuj je, nie przyjmuj bez sprawdzenia`);
     const strip = (t) => String(t).replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"');
     if (multi) {
-      const ins = insights(sel2).match(/<li>([\s\S]*?)<\/li>/g) || [];
+      const ins = (estOn() ? insights(sel2) : insights(sel2).replace(/<span class="est[^"]*">[\s\S]*?<\/span>/g, "")).match(/<li>([\s\S]*?)<\/li>/g) || [];
       L.push(ins.map((x) => `- ${strip(x)}`).join("\n"));
     }
     L.push(`
 Rekomendacje reguł:
-` + recommendations(sel2).map((x) => `- [${PRIO[x.prio][0]}] ${x.area}: **${x.title}** — obserwacja: ${strip(x.why)}; działanie: ${x.todo}${x.effect ? `; oczekiwany efekt: ${strip(x.effect)}` : ""}${x.measure ? `; pomiar za 30 dni: ${x.measure}` : ""}`).join("\n"));
+` + recommendations(sel2).filter((x) => estOn() || x.area !== "Budżet").map((x) => `- [${PRIO[x.prio][0]}] ${x.area}: **${x.title}** — obserwacja: ${strip(x.why)}; działanie: ${x.todo}${x.effect ? `; oczekiwany efekt: ${strip(x.effect)}` : ""}${x.measure ? `; pomiar za 30 dni: ${x.measure}` : ""}`).join("\n"));
   }
   h(`---
 
@@ -3580,7 +3789,7 @@ const stratPrefs = () => {
 const STRAT_BRAND_DEF = ["overview", "budget", "creative", "message", "offers", "audience", "calendar"];
 function strategyFacts(list2) {
   const rows = [];
-  const totCost = list2.reduce((a, r) => a + r.s.miesSr, 0), totAct = list2.reduce((a, r) => a + r.s.aktywne, 0), totImp = list2.reduce((a, r) => a + (r.s.wyswMiesSr || 0), 0);
+  const totCost = list2.reduce((a, r) => a + bud(r), 0), totAct = list2.reduce((a, r) => a + r.s.aktywne, 0), totImp = list2.reduce((a, r) => a + (r.s.wyswMiesSr || 0), 0);
   for (const r of list2) {
     const s = r.s, d = r.demo, add = (area, name, val, unit, kind, note2 = "") => rows.push([r.pageName, r.isMain ? "analizowana marka" : "konkurent", area, name, val == null || val === "" ? "brak danych" : val, unit, KIND[kind], note2]);
     add("Skala", "Aktywne reklamy", s.aktywne, "szt.", "d");
@@ -3602,9 +3811,10 @@ function strategyFacts(list2) {
     add("Wyświetlenia", "Szacowane wyświetlenia — ostatnie 30 dni", s.wysw30, "wyświetleń", "p");
     add("Wyświetlenia", "Szacowane wyświetlenia — łącznie dotychczas (wszystkie reklamy w zbiorze)", s.wyswLacznie, "wyświetleń", "p");
     add("Wyświetlenia", "Udział w szac. wyświetleniach (zestaw)", totImp ? pct(s.wyswMiesSr, totImp) : null, "%", "p");
-    add("Budżet", "Szacowany koszt / mies.", s.miesSr, "zł", "p", `przedział ${fmt(s.miesMin)}–${fmt(s.miesMax)} zł; ${s.zalozenia}`);
+    add("Budżet", budPer([r]) ? "Szacowany koszt / mies. (średnio w wybranym okresie)" : "Szacowany koszt / mies.", bud(r), "zł", "p", `przedział ${fmt(budMin(r))}–${fmt(budMax(r))} zł; ${s.zalozenia}`);
+    if (budPer([r])) add("Budżet", "Prognoza kosztu / mies. przy obecnej aktywności", s.miesSr, "zł", "p", `przedział ${fmt(s.miesMin)}–${fmt(s.miesMax)} zł`);
     add("Budżet", "Szacowany koszt — ostatnie 30 dni", s.ost30, "zł", "p");
-    add("Budżet", "Udział w szac. wydatkach (zestaw)", totCost ? pct(s.miesSr, totCost) : null, "%", "p");
+    add("Budżet", "Udział w szac. wydatkach (zestaw)", totCost ? pct(bud(r), totCost) : null, "%", "p");
     add("Aktywność", "Indeks aktywności reklamowej", r.idx.index, "/100", "p", "wskaźnik autorski — do porównań między markami");
     add("Kreacje", "Evergreeny (reklamy długo działające)", s.evergreeny, "szt.", "c", `próg ${__dn(filters().evDays)}`);
     add("Kreacje", "Średni czas emisji reklamy", s.sredniCzasEmisji, "dni", "c");
@@ -4566,7 +4776,7 @@ const V31 = {
   },
   sovHtml() {
     const U = this.sov();
-    return U ? sovBlock(U, { period: this.periodLabel() }) : "";
+    return U ? catNote("razem") + sovBlock(U, { period: this.periodLabel() }) : "";
   },
   decorateRz(out) {
     if (!out) return;
@@ -4663,6 +4873,17 @@ const DECK_GROUPS = [
   ["Wnioski", [["recs", "Rekomendacje"]]]
 ];
 const DECK_ALL = DECK_GROUPS.flatMap((g) => g[1].map((x) => x[0]));
+const DECK_EST = ["sov", "timeline", "channels", "tiktok"];
+const dkCols = (ci, head, rows, opt) => {
+  if (estOn()) return [head, rows, opt];
+  const cw = opt && opt.tbl && opt.tbl.colW ? [...opt.tbl.colW] : null;
+  if (cw) {
+    cw[0] += cw[ci];
+    cw.splice(ci, 1);
+  }
+  return [head.filter((x, i) => i !== ci), rows.map((r) => r.filter((x, i) => i !== ci)), cw ? { ...opt, tbl: { ...opt.tbl, colW: cw } } : opt];
+};
+const noEstTxt = (h) => estOn() ? h : String(h || "").replace(/<span class="est[^"]*">[\s\S]*?<\/span>/g, "");
 const DECK_LABEL = { cover: "Okładka", agenda: "Agenda", exec: "Raport w skrócie", sov: "Udział w głosie", activity: "Aktywność", brands: "Marki w skrócie", timeline: "Oś czasu", channels: "Meta + Google", tiktok: "TikTok", survive: "Co przeżywa", pricewar: "Wojna rabatowa", whitespace: "Mapa wolnych pól", brief: "Brief kreatywny", recs: "Rekomendacje", method: "Metodologia", end: "Zakończenie" };
 const DECK_ORDER = ["cover", "agenda", "exec", "sov", "activity", "brands", "timeline", "channels", "tiktok", "survive", "pricewar", "whitespace", "brief", "recs", "method", "end"];
 const DECK_DEF = ["cover", "agenda", "exec", "sov", "activity", "tiktok", "survive", "pricewar", "brief", "recs", "method", "end"];
@@ -4806,11 +5027,12 @@ const DECK_BUILD = {
     }
     s.addText("BeDigital · RivalCore", { x: 0.85, y: 0.62, w: 7, h: 0.3, fontFace: DM, fontSize: 11, color: D.accent, charSpacing: 1.6, bold: true });
     s.addText(o.title, { x: 0.85, y: 2, w: W16 - 2.2, h: 1.9, fontFace: DF, fontSize: 44, bold: true, color: D.text, lineSpacingMultiple: 1.05, valign: "bottom" });
-    s.addText(o.sub, { x: 0.85, y: 4.05, w: W16 - 2.2, h: 0.9, fontFace: DF, fontSize: 15, color: D.muted, lineSpacingMultiple: 1.25, valign: "top" });
+    s.addText(o.sub + (catActive() ? `
+Kategoria produktu: ${catLabel()} (Meta i LinkedIn zawężone po tekście reklam; Google i TikTok - cała marka)` : ""), { x: 0.85, y: 4.05, w: W16 - 2.2, h: 0.9, fontFace: DF, fontSize: 15, color: D.muted, lineSpacingMultiple: 1.25, valign: "top" });
     s.addShape(pptx.ShapeType.rect, { x: 0.85, y: 5.35, w: 2.2, h: 0.03, fill: { color: D.accent } });
     const meta = [o.client ? "Dla: " + o.client : "", o.author ? "Przygotował(a): " + o.author : "", (/* @__PURE__ */ new Date()).toLocaleDateString("pl-PL", { day: "numeric", month: "long", year: "numeric" })].filter(Boolean).join("   ·   ");
     s.addText(meta, { x: 0.85, y: 5.6, w: W16 - 2.2, h: 0.35, fontFace: DF, fontSize: 11.5, color: D.muted });
-    s.addText("Źródła: Meta Ad Library API" + (c.G ? " · Google Ads Transparency Center (BigQuery)" : "") + (rcT() ? " · TikTok Commercial Content API" : "") + ". Dane publiczne, budżety szacowane.", { x: 0.85, y: 6.6, w: W16 - 2.2, h: 0.4, fontFace: DM, fontSize: 8.5, color: D.faint });
+    s.addText("Źródła: Meta Ad Library API" + (c.G ? " · Google Ads Transparency Center (BigQuery)" : "") + (rcT() ? " · TikTok Commercial Content API" : "") + (estOn() ? ". Dane publiczne, budżety szacowane." : ". Dane publiczne."), { x: 0.85, y: 6.6, w: W16 - 2.2, h: 0.4, fontFace: DM, fontSize: 8.5, color: D.faint });
     s.addNotes("Deck wygenerowany przez RivalCore. Wszystkie liczby pochodzą z publicznych bibliotek reklam; budżety są szacunkami, nie danymi rozliczeniowymi.");
   },
   agenda(pptx, T, c, o) {
@@ -4842,32 +5064,39 @@ const DECK_BUILD = {
   exec(pptx, T, c, o) {
     const list2 = c.list, act = list2.reduce((a, r) => a + r.s.aktywne, 0);
     const cb = rcCombo(list2), cbm = cb && cb.of(c.main);
-    const tot = cb ? cb.cost : list2.reduce((a, r) => a + (r.s.miesSr || 0), 0);
-    const mine = cbm ? cbm.tot : c.main.s.miesSr;
-    const rank = [...list2].sort((a, b) => b.s.miesSr - a.s.miesSr), pos = rank.indexOf(c.main) + 1;
-    const lead = (c.multi ? `${c.main.pageName}: ${pos}. miejsce z ${list2.length} marek pod względem szacowanego budżetu (${pct1(mine, tot)}% wydatków zestawu).` : `${c.main.pageName}: ${plAds(c.main.s.aktywne)} i ok. ${zlK(mine)} szacowanego budżetu miesięcznie.`) + (cb ? " Liczby obejmują Meta i Google Ads razem." : "");
+    const tot = cb ? cb.cost : list2.reduce((a, r) => a + bud(r), 0);
+    const mine = cbm ? cbm.tot : bud(c.main);
+    const bv = (r) => {
+      const x = cb && cb.of(r);
+      return x ? +x.tot || 0 : cb ? 0 : bud(r);
+    };
+    const rank = [...list2].sort((a, b) => bv(b) - bv(a)), pos = rank.indexOf(c.main) + 1;
+    const aPos = [...list2].sort((a, b) => b.s.aktywne - a.s.aktywne).indexOf(c.main) + 1;
+    const lead = !estOn() ? c.multi ? `${c.main.pageName}: ${aPos}. miejsce z ${list2.length} marek pod względem aktywnych reklam (${pct1(c.main.s.aktywne, act)}% aktywnych reklam zestawu).` : `${c.main.pageName}: ${plAds(c.main.s.aktywne)}.` : (c.multi ? `${c.main.pageName}: ${pos}. miejsce z ${list2.length} marek pod względem szacowanego budżetu (${pct1(mine, tot)}% wydatków zestawu).` : `${c.main.pageName}: ${plAds(c.main.s.aktywne)} i ok. ${zlK(mine)} szacowanego budżetu miesięcznie.`) + (cb ? " Liczby obejmują Meta i Google Ads razem." : "");
     const s = deckSlide(pptx, T, "Raport w skrócie", "Najważniejsze liczby", lead);
     const tb = deckTiles(pptx, s, T, [
       [fmt(cb ? cb.act : act), "aktywnych reklam w zestawie", cb ? `Meta ${fmt(cb.ma || 0)} · Google ${fmt(cb.ga || 0)}` : c.multi ? list2.length + " marek" : c.main.pageName],
-      [
-        "~" + zlK(tot),
-        cb ? "łączny budżet / mies." : "łączny szacowany budżet / mies.",
-        cb ? `Meta ${fmtK(cb.mc)} + Google ${zlK(cb.gc)}` : "widełki " + fmtKR(list2.reduce((a, r) => a + r.s.miesMin, 0), list2.reduce((a, r) => a + r.s.miesMax, 0)) + " zł"
-      ],
+      ...estOn() ? [
+        [
+          "~" + zlK(tot),
+          cb ? "łączny budżet / mies." : "łączny szacowany budżet / mies.",
+          cb ? `Meta ${fmtK(cb.mc)} + Google ${zlK(cb.gc)}` : "widełki " + fmtKR(list2.reduce((a, r) => a + budMin(r), 0), list2.reduce((a, r) => a + budMax(r), 0)) + " zł"
+        ]
+      ] : [[c.multi ? pct1(c.main.s.aktywne, act) + "%" : fmt(c.main.s.aktywne), c.multi ? "udział Twojej marki w aktywnych" : "aktywne reklamy Twojej marki", c.main.pageName]],
       [fmt(list2.reduce((a, r) => a + (r.s.n30 || 0), 0)), "nowych kreacji w 30 dni", c.G ? "tempo odświeżania · Meta" : "tempo odświeżania"],
       [c.main.idx.index + "/100", "indeks aktywności Twojej marki", (c.multi ? "lider: " + cutD([...list2].sort((a, b) => b.idx.index - a.idx.index)[0].pageName, 22) : c.main.pageName) + (c.G ? " · Meta" : "")]
     ], 1.82);
-    const ins = liList(insights(list2)).slice(0, 4);
+    const ins = liList(noEstTxt(insights(list2))).slice(0, 4);
     if (c.G) s.addText("Z danych Meta:", { x: MX, y: tb + 0.22, w: CW, h: 0.26, fontFace: DM, fontSize: 9.5, color: T.muted, charSpacing: 1.1 });
     deckBullets(s, T, ins, { y: tb + (c.G ? 0.56 : 0.3), h: H16 - 0.9 - (tb + (c.G ? 0.56 : 0.3)), fontSize: 13.5 });
     s.addNotes("Budżet to szacunek: zasięg × częstotliwość × CPM z założeń w narzędziu. Porównuj rzędy wielkości i proporcje między markami, nie dokładne kwoty." + (cb ? " Kwoty łączą Meta i Google jako średnią z analizowanego okresu przeliczoną na 30 dni." : ""));
   },
   sov(pptx, T, c, o) {
     if (!c.multi) return;
-    const list2 = [...c.list].sort((a, b) => b.s.miesSr - a.s.miesSr), tot = list2.reduce((a, r) => a + r.s.miesSr, 0);
+    const list2 = [...c.list].sort((a, b) => bud(b) - bud(a)), tot = list2.reduce((a, r) => a + bud(r), 0);
     const top2 = list2[0], ch = [...list2].reverse();
-    const s = deckSlide(pptx, T, dkMeta(c, "Udział w głosie"), "Kto ile wydaje na reklamy", (tot ? `${top2.pageName} odpowiada za ok. ${pct1(top2.s.miesSr, tot)}% szacowanych wydatków w tym zestawie marek.` : "") + (c.G ? " Wykres liczy tylko Metę — udział łączny z Google jest na slajdzie „Meta + Google”." : ""));
-    deckChart(pptx, s, T, pptx.ChartType.bar, [{ name: "Szac. budżet / mies. (zł)", labels: ch.map((r) => cutD(r.pageName, 26)), values: ch.map((r) => Math.round(r.s.miesSr)) }], {
+    const s = deckSlide(pptx, T, dkMeta(c, "Udział w głosie"), "Kto ile wydaje na reklamy", (tot ? `${top2.pageName} odpowiada za ok. ${pct1(bud(top2), tot)}% szacowanych wydatków w tym zestawie marek${budTag(list2)}.` : "") + (c.G ? " Wykres liczy tylko Metę — udział łączny z Google jest na slajdzie „Meta + Google”." : ""));
+    deckChart(pptx, s, T, pptx.ChartType.bar, [{ name: "Szac. budżet / mies. (zł)" + budTag(list2), labels: ch.map((r) => cutD(r.pageName, 26)), values: ch.map((r) => Math.round(bud(r))) }], {
       y: 1.95,
       w: CW * 0.62,
       h: 4.3,
@@ -4882,7 +5111,7 @@ const DECK_BUILD = {
     const x2 = MX + CW * 0.65, w2 = CW * 0.35;
     s.addText("Udział w głosie", { x: x2, y: 1.95, w: w2, h: 0.3, fontFace: DM, fontSize: 9.5, color: T.muted, charSpacing: 1.1 });
     s.addText(
-      list2.slice(0, 6).map((r, i) => ({ text: `${pct1(r.s.miesSr, tot)}%  ${cutD(r.pageName, 24)}${r.isMain ? "  (Ty)" : ""}`, options: { breakLine: true, bold: r.isMain, color: r.isMain ? T.accent : T.text } })),
+      list2.slice(0, 6).map((r, i) => ({ text: `${pct1(bud(r), tot)}%  ${cutD(r.pageName, 24)}${r.isMain ? "  (Ty)" : ""}`, options: { breakLine: true, bold: r.isMain, color: r.isMain ? T.accent : T.text } })),
       { x: x2, y: 2.35, w: w2, h: 2.2, fontFace: DF, fontSize: 13, lineSpacingMultiple: 1.4, valign: "top" }
     );
     s.addText("Szacunek z modelu: zasięg × częstotliwość × CPM. Pokazuje proporcje, nie faktyczne wydatki.", { x: x2, y: 5, w: w2, h: 1.1, fontFace: DF, fontSize: 9.5, color: T.faint, lineSpacingMultiple: 1.2, valign: "top" });
@@ -4910,26 +5139,24 @@ const DECK_BUILD = {
   brands(pptx, T, c, o) {
     const list2 = [...c.list].sort((a, b) => b.idx.index - a.idx.index);
     const s = deckSlide(pptx, T, dkMeta(c, "Marki w skrócie"), "Wszystkie marki na jednej tabeli");
-    deckTable(
-      pptx,
-      s,
-      T,
+    deckTable(pptx, s, T, ...dkCols(
+      4,
       [{ t: "Marka" }, { t: "Indeks", a: "right" }, { t: "Aktywne", a: "right" }, { t: "Wszystkie", a: "right" }, { t: "Szac. budżet / mies.", a: "right" }, { t: "Nowe 30 dni", a: "right" }, { t: "Evergreeny", a: "right" }, { t: "% z ofertą", a: "right" }, { t: "% wideo", a: "right" }],
       list2.map((r) => [
         { t: cutD(r.pageName, 34) + (r.isMain ? "  ★" : ""), b: r.isMain },
         { t: r.idx.index + "/100", a: "right", b: true },
         { t: fmt(r.s.aktywne), a: "right" },
         { t: fmt(r.s.lacznie), a: "right" },
-        { t: "~" + zlK(r.s.miesSr), a: "right" },
+        { t: "~" + zlK(bud(r)), a: "right" },
         { t: fmt(r.s.n30 == null ? "—" : r.s.n30), a: "right" },
         { t: fmt(r.s.evergreeny || 0), a: "right" },
         { t: r.s.zOfertaProc == null ? "—" : r.s.zOfertaProc + "%", a: "right" },
         { t: r.s.wideo == null ? "—" : r.s.wideo + "%", a: "right" }
       ]),
       { fs: 10.5, tbl: { y: 1.9, colW: [3.26, 0.95, 0.92, 1, 1.7, 1.08, 1.12, 1.04, 1.06], rowH: 0.36 } }
-    );
+    ));
     const yb = 2.3 + (list2.length + 1) * 0.36;
-    deckBullets(s, T, liList(insights(list2)).slice(0, 4), { y: Math.min(yb, 5.2), h: H16 - 1.25 - Math.min(yb, 5.2), fontSize: 12 });
+    deckBullets(s, T, liList(noEstTxt(insights(list2))).slice(0, 4), { y: Math.min(yb, 5.2), h: H16 - 1.25 - Math.min(yb, 5.2), fontSize: 12 });
     s.addText("★ — Twoja marka. Indeks aktywności (0–100) łączy liczbę aktywnych reklam, świeżość, zasięg i regularność emisji.", { x: MX, y: H16 - 0.95, w: CW, h: 0.35, fontFace: DF, fontSize: 9.5, color: T.faint });
   },
   timeline(pptx, T, c, o) {
@@ -4985,7 +5212,7 @@ const DECK_BUILD = {
       T,
       "Meta + Google",
       "Jak marki dzielą budżet między kanały",
-      me && me.gShare != null ? `Twoja marka: ${pct1(1 - me.gShare, 1)}% Meta / ${pct1(me.gShare, 1)}% Google szacowanego budżetu.` : ""
+      (me && me.gShare != null ? `Twoja marka: ${pct1(1 - me.gShare, 1)}% Meta / ${pct1(me.gShare, 1)}% Google szacowanego budżetu.` : "") + (catActive() ? ` Uwaga: Meta tylko w kategorii „${catLabel()}”, Google dla całej marki (brak tekstów reklam) - porównuj kanały osobno.` : "")
     );
     s.addChart(pptx.ChartType.bar, [
       { name: "Meta", labels: rows.map((r) => cutD(r.name, 22)), values: rows.map((r) => Math.round(r.mc)) },
@@ -5217,7 +5444,7 @@ const DECK_BUILD = {
   recs(pptx, T, c, o) {
     let R = [];
     try {
-      R = recommendations(c.list);
+      R = recommendations(c.list).filter((x) => estOn() || x.area !== "Budżet");
     } catch (e) {
     }
     if (!R.length) return;
@@ -5247,7 +5474,7 @@ Jak zmierzyć za 30 dni: ${txt1(r.measure)}` : ""}`).join("\n\n"));
     const li = [
       `Źródło Meta: publiczna Biblioteka Reklam (Ad Library API). Obszar emisji: ${regionLabel(main.region)}${main.period ? `, okres: ${main.period.label}` : ", cała dostępna historia"}.`,
       c.G ? "Źródło Google: Centrum przejrzystości reklam w BigQuery — formaty, daty i zakresy wyświetleń. Zbiór nie zawiera tekstów reklam, więc argumentów i rabatów w Google nie widać." : "Analiza obejmuje tylko reklamy Meta — źródło Google było wyłączone.",
-      "Budżet i wyświetlenia to szacunki: Meta podaje tylko zasięg, więc wyświetlenia = zasięg × częstotliwość, a koszt = wyświetlenia ÷ 1000 × CPM z założeń. Porównuj proporcje, nie kwoty." + (accSentence() ? " " + accSentence() : " Błąd szacunku nie jest zmierzony na realnych wydatkach z tej branży."),
+      !estOn() ? "Prezentacja bez estymacji wydatków: nie pokazuje szacowanego budżetu, kosztu ani wyświetleń. Liczby to dane z bibliotek reklam i proste obliczenia na nich." : "Budżet i wyświetlenia to szacunki: Meta podaje tylko zasięg, więc wyświetlenia = zasięg × częstotliwość, a koszt = wyświetlenia ÷ 1000 × CPM z założeń. Porównuj proporcje, nie kwoty." + (accSentence() ? " " + accSentence() : " Błąd szacunku nie jest zmierzony na realnych wydatkach z tej branży."),
       ...results.some((r) => r.geo && (r.geo.on || r.geo.missing)) ? [`Meta podaje zasięg z całej UE — przeskalowaliśmy go do obszaru ${regionLabel(results.find((r) => r.geo && (r.geo.on || r.geo.missing)).geo.sel)} udziałem tych krajów w rozbiciu demograficznym każdej reklamy (${results.filter((r) => r.geo && r.geo.on).map((r) => `${r.pageName} ${pctGeo(r.geo.share)}%`).join(", ")}). ${results.some((r) => r.geo && r.geo.missing) ? `Bez przeskalowania, z braku rozbicia: ${results.filter((r) => r.geo && r.geo.missing).map((r) => r.pageName).join(", ")} — ich liczby są zawyżone. ` : ""}Rozbicie krajów to też szacunek Meta, więc udział obszaru jest przybliżeniem.`] : [],
       "Argumenty reklam i rabaty wykrywają reguły słownikowe, bez AI; błędne przypisania można poprawić ręcznie w narzędziu, a korekty wchodzą do tej prezentacji.",
       "Długa emisja reklamy to poszlaka, że się opłaca, nie dowód skuteczności. Krótka emisja często oznacza akcję czasową albo test, nie słabą kreację.",
@@ -5281,7 +5508,7 @@ async function generateDeck() {
     author: $("deckAuthor").value.trim(),
     theme: $("deckTheme").value === "light" ? "light" : "dark",
     logo: deckLogo,
-    secs: new Set(secsArr)
+    secs: new Set(secsArr.filter((k) => estOn() || !DECK_EST.includes(k)))
   };
   store$1.set(DECK_KEY, JSON.stringify({ title: o.title, sub: o.sub, client: o.client, author: o.author, theme: o.theme, secs: secsArr, logo: o.logo && o.logo.length < 4e5 ? o.logo : void 0 }));
   const T = DTH[o.theme];
@@ -5359,7 +5586,7 @@ function openDeckPanel() {
         <input type="file" id="deckLogoFile" accept="image/png,image/jpeg,image/webp" class="hidden"></div>
     </div>
     <div class="row" style="margin:16px 0 4px"><b style="margin-right:6px">Slajdy:</b><button class="ghost mini" type="button" id="deckFull">Wszystkie</button><button class="ghost mini" type="button" id="deckDef">Standard</button><button class="ghost mini" type="button" id="deckShortB">Krótka wersja</button><button class="ghost mini" type="button" id="deckNone">Odznacz</button></div>
-    ${DECK_GROUPS.map(([g, items]) => `<h3>${g}</h3><div class="optgrid">${items.map(([k, label]) => {
+    ${DECK_GROUPS.map(([g, items]) => `<h3>${g}</h3><div class="optgrid">${items.filter(([k]) => estOn() || !DECK_EST.includes(k)).map(([k, label]) => {
     const off = k === "channels" && !has.channels || k === "sov" && !c.multi;
     return `<label class="check" style="margin:0"><input type="checkbox" data-dsec="${k}" ${secs.includes(k) && !off ? "checked" : ""} ${off ? "disabled" : ""}><span>${label}${off ? ' <span class="sub">(brak danych)</span>' : ""}</span></label>`;
   }).join("")}</div>`).join("")}
@@ -5734,7 +5961,7 @@ function appReportShell(o, data, css, fonts) {
       const mny = (v) => v >= 1e6 ? (v / 1e6).toFixed(1).replace(".", ",") + " mln" : v >= 1e4 ? Math.round(v / 1e3) + " tys." : fmt(Math.round(v));
       return [
         [fmt(cbm ? cbm.totA : kp.aktywne), "aktywnych reklam", cbm ? `Meta ${fmt(cbm.ma || 0)} · Google ${fmt(cbm.ga || 0)}` : ""],
-        ["~" + mny(cbm ? cbm.tot : kp.miesSr) + " zł", "szacowany koszt / mies.", cbm ? `Meta ${mny(cbm.mc)} + Google ${mny(cbm.gc)}` : "prognoza"],
+        ["~" + mny(cbm ? cbm.tot : bud(main)) + " zł", "szacowany koszt / mies.", cbm ? `Meta ${mny(cbm.mc)} + Google ${mny(cbm.gc)}` : budPer([main]) ? "średnio w okresie" : "prognoza"],
         ["~" + fmtK(cbm ? cbm.totI : kp.wyswMiesSr), "szac. wyświetlenia / mies.", cbm ? "oba kanały" : "Meta"],
         [kp.n30 == null ? "—" : fmt(kp.n30), "nowe reklamy w 30 dni", `indeks aktywności ${main.idx.index}/100`]
       ];
@@ -5755,7 +5982,7 @@ function appReportShell(o, data, css, fonts) {
   const KINDS = [
     ["d", "Czyste dane", "wartości wprost z API Meta i ze zbioru Google — listy reklam, zasięg, daty, formaty"],
     ["c", "Obliczenia", "matematyka na tych danych: średnie, udziały, trendy, rankingi"],
-    ["p", "Poszlaki", "modele i progi: szacowany koszt, rabaty i argumenty wykryte w tekstach, testy A/B"],
+    ["p", "Poszlaki", "modele i progi: " + (estOn() ? "szacowany koszt, " : "") + "rabaty i argumenty wykryte w tekstach, testy A/B"],
     ["x", "Dedukcja", "interpretacje narzędzia: wnioski, rekomendacje, brief"]
   ];
   const howto = (() => {
@@ -5942,7 +6169,7 @@ ${fonts ? `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel=
   ${o.cover === "client" && o.logo ? `<img class="rch-logo" src="${o.logo}" alt="">` : ""}
   <div class="rch-eb">Raport konkurencji | ${esc$9(chans.join(" + "))}</div>
   <h1>${esc$9(title)}</h1>
-  <div class="sub">${esc$9(client)}${o.author ? " | " + esc$9(o.author) : ""} | dane na ${rcDate(iso(todayUTC))}</div>
+  <div class="sub">${esc$9(client)}${o.author ? " | " + esc$9(o.author) : ""} | dane na ${rcDate(iso(todayUTC))} | ${estOn() ? "z estymacjami wydatków" : "bez estymacji wydatków"}</div>
   <div class="rch-brands">${!sel2.length ? rcChanBrandChips() : ""}${sel2.map((r, i) => `<span class="rch-b"><i style="background:${color(i)}"></i>${esc$9(r.pageName)}${r.isMain && sel2.length > 1 ? "<em>Twoja marka</em>" : ""}</span>`).join("")}</div>
   ${(() => {
     if (!sel2.length) return rcChanHeroHtml(o);
@@ -6211,15 +6438,15 @@ function buildReport(o) {
     const kp = main.s;
     const cb = rcCombo(sel2), cbm = cb && cb.of(main);
     const mny = (v) => v >= 1e6 ? (v / 1e6).toFixed(1).replace(".", ",") + " mln" : v >= 1e4 ? Math.round(v / 1e3) + " tys." : fmt(Math.round(v));
-    const kCost = cbm ? cbm.tot : kp.miesSr, kAct = cbm ? cbm.totA : kp.aktywne, kImpr = cbm ? cbm.totI : kp.wyswMiesSr;
+    const kCost = cbm ? cbm.tot : bud(main), kAct = cbm ? cbm.totA : kp.aktywne, kImpr = cbm ? cbm.totI : kp.wyswMiesSr;
     const sub2 = cbm ? `Meta ${fmt(cbm.ma || 0)} · Google ${fmt(cbm.ga || 0)}` : rcG() ? "tylko Meta — marki nie ma w zestawieniu Google" : "";
-    const sub3 = cbm ? `Meta ${mny(cbm.mc)} + Google ${mny(cbm.gc)} zł` : rcG() ? "tylko Meta · prognoza" : "";
+    const sub3 = cbm ? `Meta ${mny(cbm.mc)} + Google ${mny(cbm.gc)} zł` : rcG() ? budPer([main]) ? "tylko Meta · średnio w okresie" : "tylko Meta · prognoza" : "";
     const sub4 = cbm ? `Meta ${fmtK(cbm.mi)} · Google ${fmtK(cbm.gi)}` : rcG() ? "tylko Meta" : "";
     pages.push(`<section class="rp-cover${o.cover === "light" ? " rp-cover--light" : o.cover === "client" && o.logo ? " rp-cover--client" : ""}">
       <div class="rp-cover-top">
         <div>${bdLogoSvg().replace("<svg ", '<svg class="rp-bdlogo" role="img" ')}<span class="rp-claim">expect more</span></div>
         <div style="display:flex;align-items:center;gap:6mm">${o.logo ? `<img class="rp-logo" src="${o.logo}" alt="">` : ""}
-        <div class="rp-cover-date">${dateLong}</div></div>
+        <div class="rp-cover-date">${dateLong} | ${estOn() ? "z estymacjami wydatków" : "bez estymacji wydatków"}</div></div>
       </div>
       <div class="rp-hero">
         <div class="rp-hero-txt">
@@ -7083,6 +7310,12 @@ function analyze(rowsAll, o, f, brandName = "", mediaLoaded = false, ctx = {}) {
       miesMin: Math.round(dayMin * 30),
       miesMax: Math.round(dayMax * 30),
       miesSr: Math.round(dayMid * 30),
+      // 31.10 · baza nagłówków, rankingów i udziałów: przy wybranym okresie średnia z okresu na miesiąc (decyzja BeDi z 1.12.2026),
+      // bez okresu prognoza z dzisiejszego tempa emisji (miesSr). Prognoza zostaje osobno, podpisana.
+      budBasis: okres && okres.days ? "okres" : "prognoza",
+      budMo: okres && okres.days ? Math.round(okres.koszt / okres.days * 30) : Math.round(dayMid * 30),
+      budMin: okres && okres.days ? Math.round(okres.kosztMin / okres.days * 30) : Math.round(dayMin * 30),
+      budMax: okres && okres.days ? Math.round(okres.kosztMax / okres.days * 30) : Math.round(dayMax * 30),
       ost30: Math.round(reach30 * fMid / 1e3 * cMid),
       // szacowane wyświetlenia = zasięg × częstotliwość (Meta nie podaje wyświetleń reklam komercyjnych)
       wyswDzienMin: Math.round(dailyEst * fMin),
@@ -7105,169 +7338,6 @@ function analyze(rowsAll, o, f, brandName = "", mediaLoaded = false, ctx = {}) {
     }
   };
 }
-const normCdf = (x) => {
-  const t = 1 / (1 + 0.2316419 * Math.abs(x)), d = 0.3989423 * Math.exp(-x * x / 2);
-  const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
-  return x > 0 ? 1 - p : p;
-};
-function normInv(p) {
-  const a = [-39.69683028665376, 220.9460984245205, -275.9285104469687, 138.357751867269, -30.66479806614716, 2.506628277459239];
-  const b = [-54.47609879822406, 161.5858368580409, -155.6989798598866, 66.80131188771972, -13.28068155288572];
-  const c = [-0.007784894002430293, -0.3223964580411365, -2.400758277161838, -2.549732539343734, 4.374664141464968, 2.938163982698783];
-  const d = [0.007784695709041462, 0.3224671290700398, 2.445134137142996, 3.754408661907416];
-  const pl = 0.02425;
-  if (p < pl) {
-    const q2 = Math.sqrt(-2 * Math.log(p));
-    return (((((c[0] * q2 + c[1]) * q2 + c[2]) * q2 + c[3]) * q2 + c[4]) * q2 + c[5]) / ((((d[0] * q2 + d[1]) * q2 + d[2]) * q2 + d[3]) * q2 + 1);
-  }
-  if (p > 1 - pl) {
-    const q2 = Math.sqrt(-2 * Math.log(1 - p));
-    return -(((((c[0] * q2 + c[1]) * q2 + c[2]) * q2 + c[3]) * q2 + c[4]) * q2 + c[5]) / ((((d[0] * q2 + d[1]) * q2 + d[2]) * q2 + d[3]) * q2 + 1);
-  }
-  const q = p - 0.5, r = q * q;
-  return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
-}
-const PROB_LEVELS = [99, 95, 90, 80, 50];
-const probState = {};
-function probDefaults(r) {
-  const u = r && r.s && r.s.used, o = u || opts();
-  return { cpmMin: o.cpmMin, cpmMax: o.cpmMax, freqMin: o.freqMin, freqMax: o.freqMax, conf: 80, reachU: 25, period: "month", fill: true };
-}
-function probGet(r) {
-  const d = probDefaults(r), st = probState[r.uid];
-  if (!st) return probState[r.uid] = d;
-  if (!st.touched) Object.assign(st, { cpmMin: d.cpmMin, cpmMax: d.cpmMax, freqMin: d.freqMin, freqMax: d.freqMax });
-  return st;
-}
-function probModel(r, st) {
-  const act = r.rows.filter((x) => x.active);
-  const withR = act.filter((x) => x.rpd != null);
-  const cover = act.length ? withR.length / act.length : 1;
-  let base;
-  if (st.period === "last30") {
-    const w0 = todayUTC - 29 * DAY$4;
-    base = 0;
-    for (const x of r.rows) {
-      if (x.rpd == null) continue;
-      const ov = Math.round((Math.min(x.end, todayUTC) - Math.max(x.start, w0)) / DAY$4) + 1;
-      if (ov > 0) base += x.rpd * ov;
-    }
-  } else base = withR.reduce((a, x) => a + x.rpd, 0) * (st.period === "day" ? 1 : 30);
-  if (st.fill && cover > 0 && cover < 1 && st.period !== "last30") base /= cover;
-  const z = normInv(0.5 + st.conf / 200);
-  const lnMid = (a, b) => (Math.log(a) + Math.log(b)) / 2, lnSig = (a, b) => Math.max(1e-6, (Math.log(b) - Math.log(a)) / (2 * z));
-  const cMin = Math.max(0.01, Math.min(st.cpmMin, st.cpmMax)), cMax = Math.max(cMin * 1.0001, st.cpmMax, st.cpmMin);
-  const fMin = Math.max(1, Math.min(st.freqMin, st.freqMax)), fMax = Math.max(fMin * 1.0001, st.freqMax, st.freqMin);
-  const sc = lnSig(cMin, cMax), sf = lnSig(fMin, fMax), sr = Math.log(1 + st.reachU / 100) / 1.645;
-  const sigma = Math.sqrt(sc * sc + sf * sf + sr * sr);
-  const mu = base > 0 ? Math.log(base / 1e3) + lnMid(cMin, cMax) + lnMid(fMin, fMax) : -Infinity;
-  const q = (p) => base > 0 ? Math.exp(mu + sigma * normInv(p)) : 0;
-  return {
-    base,
-    cover,
-    active: act.length,
-    withR: withR.length,
-    mu,
-    sigma,
-    sc,
-    sf,
-    sr,
-    z,
-    used: { cMin, cMax, fMin, fMax },
-    median: q(0.5),
-    mean: base > 0 ? Math.exp(mu + sigma * sigma / 2) : 0,
-    levels: PROB_LEVELS.map((L) => ({ L, lo: q(0.5 - L / 200), hi: q(0.5 + L / 200) })),
-    pAbove: (x) => base > 0 && x > 0 ? 1 - normCdf((Math.log(x) - mu) / sigma) : x <= 0 ? 1 : 0,
-    q
-  };
-}
-const ciCache = /* @__PURE__ */ new WeakMap();
-function ciMul(r) {
-  const key = r && r.s && r.s.used || r;
-  if (ciCache.has(key)) return ciCache.get(key);
-  const st = probDefaults(r);
-  const z = normInv(0.5 + st.conf / 200);
-  const lnSig = (a, b) => Math.max(1e-6, (Math.log(b) - Math.log(a)) / (2 * z));
-  const cMin = Math.max(0.01, Math.min(st.cpmMin, st.cpmMax)), cMax = Math.max(cMin * 1.0001, st.cpmMax, st.cpmMin);
-  const fMin = Math.max(1, Math.min(st.freqMin, st.freqMax)), fMax = Math.max(fMin * 1.0001, st.freqMax, st.freqMin);
-  const sc = lnSig(cMin, cMax), sf = lnSig(fMin, fMax), sr = Math.log(1 + st.reachU / 100) / 1.645;
-  const sigma = Math.sqrt(sc * sc + sf * sf + sr * sr);
-  const k80 = normInv(0.9);
-  const out = { sigma, lo: Math.exp(-k80 * sigma), hi: Math.exp(k80 * sigma), conf: st.conf, reachU: st.reachU };
-  ciCache.set(key, out);
-  return out;
-}
-const CI_TIP = "Przedział 80%: przy przyjętych założeniach CPM, częstotliwości i dokładności zasięgu Meta w czterech przypadkach na pięć prawdziwa kwota mieści się w tym przedziale. Model log-normalny — ten sam, co w zakładce „Prawdopodobny budżet”.";
-function ciRange(r, v, f) {
-  if (!(v > 0)) return "";
-  const m = ciMul(r), lo = roundNice(v * m.lo), hi = roundNice(v * m.hi);
-  return f ? `${f(lo)}–${f(hi)}` : fmtKR(lo, hi);
-}
-const ciNote = (r, v, f) => !(v > 0) ? "" : `<small class="ci" title="${esc$9(CI_TIP)}">80% szans: ${ciRange(r, v, f)} zł</small>`;
-const periodLabel$1 = (p) => ({ month: "miesięcznie (przy obecnej aktywności)", last30: "w ostatnich 30 dniach", day: "dziennie (obecnie)" })[p];
-const roundNice = (v) => {
-  if (v <= 0) return 0;
-  const e = Math.pow(10, Math.floor(Math.log10(v)) - 1);
-  return Math.round(v / e) * e;
-};
-function probChart(m) {
-  if (!(m.base > 0)) return NODATA;
-  const W2 = 640, H = 175, L = 14, R = 14, T = 10, B = 36;
-  const x0 = m.q(2e-3), x1 = m.q(0.998);
-  const lx0 = Math.log(x0), lx1 = Math.log(x1);
-  const X = (v) => L + (W2 - L - R) * (Math.log(v) - lx0) / (lx1 - lx0);
-  const dens = (v) => {
-    const zz = (Math.log(v) - m.mu) / m.sigma;
-    return Math.exp(-zz * zz / 2);
-  };
-  const pts = [];
-  for (let i = 0; i <= 160; i++) {
-    const v = Math.exp(lx0 + (lx1 - lx0) * i / 160);
-    pts.push([X(v), T + (H - T - B) * (1 - dens(v))]);
-  }
-  const band = (lo, hi, fill) => {
-    const p = pts.filter(([x]) => x >= X(lo) && x <= X(hi));
-    if (!p.length) return "";
-    return `<polygon points="${X(lo)},${H - B} ${p.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ")} ${X(hi)},${H - B}" fill="${fill}"/>`;
-  };
-  const shades = ["var(--a1)", "var(--a2)", "var(--a3)", "var(--a4)", "var(--a5)"];
-  const ticks = [m.levels[0].lo, m.levels[3].lo, m.median, m.levels[3].hi, m.levels[0].hi];
-  return `<svg class="lc" viewBox="0 0 ${W2} ${H}">
-    ${m.levels.map((lv, i) => band(lv.lo, lv.hi, shades[i])).join("")}
-    <polyline fill="none" stroke="var(--text)" stroke-width="1.5" points="${pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ")}"/>
-    <line x1="${X(m.median)}" x2="${X(m.median)}" y1="${T}" y2="${H - B}" stroke="var(--c1)" stroke-width="2" stroke-dasharray="4 3"/>
-    <line x1="${L}" x2="${W2 - R}" y1="${H - B}" y2="${H - B}" class="grid"/>
-    ${ticks.map((t, i) => `<text x="${X(t)}" y="${H - B + 16}" text-anchor="middle" style="${i === 2 ? "font-weight:700;fill:var(--c1)" : ""}">${fmtK(roundNice(t))}</text>`).join("")}
-    <text x="${W2 / 2}" y="${H - 4}" text-anchor="middle">szacowany wydatek (zł, skala logarytmiczna) · pomarańczowa linia = najbardziej prawdopodobna wartość</text>
-  </svg>`;
-}
-function probLadder(m) {
-  if (!(m.base > 0)) return "";
-  const lx0 = Math.log(m.levels[0].lo), lx1 = Math.log(m.levels[0].hi);
-  const P2 = (v) => (Math.log(v) - lx0) / (lx1 - lx0) * 100;
-  const shades = ["var(--a1)", "var(--a2)", "var(--a3)", "var(--a4)", "var(--a5)"];
-  return `<div class="ladder">${m.levels.map((lv, i) => `<div class="lr"${WHY.level(m, lv)}><b>${lv.L}%</b>
-      <div class="lt"><div class="lb" style="left:${P2(lv.lo)}%;width:${P2(lv.hi) - P2(lv.lo)}%;background:${shades[i]}"></div><div class="lm" style="left:${P2(m.median)}%"></div></div>
-      <span>${fmt(roundNice(lv.lo))} – ${fmt(roundNice(lv.hi))} zł</span></div>`).join("")}</div>`;
-}
-function probSens(m) {
-  const tot = m.sc ** 2 + m.sf ** 2 + m.sr ** 2;
-  return hbars$1([["Stawka CPM", m.sc ** 2], ["Częstotliwość", m.sf ** 2], ["Dokładność zasięgu", m.sr ** 2]], tot, { labelW: 150 }) + `<div class="note">Udział w niepewności wyniku — zawężenie zakresu z największym udziałem najbardziej zwęzi przedziały.</div>`;
-}
-function probResults(r, st, pdf) {
-  const m = probModel(r, st);
-  if (!(m.base > 0)) return see("Brak aktywnych reklam z danymi o zasięgu w wybranym okresie — nie da się oszacować budżetu.");
-  const L99 = m.levels[0], L80 = m.levels[3], L50 = m.levels[4];
-  return `${see(`Przy przyjętych założeniach model daje <b>99% szans</b>, że ${esc$9(r.pageName)} wydaje ${periodLabel$1(st.period)} <b>${fmt(roundNice(L99.lo))}–${fmt(roundNice(L99.hi))} zł</b>, <b>80% szans</b> na ${fmt(roundNice(L80.lo))}–${fmt(roundNice(L80.hi))} zł i <b>50% szans</b> na ${fmt(roundNice(L50.lo))}–${fmt(roundNice(L50.hi))} zł. Najbardziej prawdopodobna wartość: <b>~${fmt(roundNice(m.median))} zł</b>.${st.period === "month" && Math.abs(m.median - r.s.miesSr) / Math.max(1, r.s.miesSr) > 0.03 ? ` <span class="sub">Przegląd pokazuje ~${fmt(r.s.miesSr)} zł, bo liczy na założeniach globalnych — tutaj działają założenia zmienione w tej zakładce.</span>` : ""}`)}
-    ${blk("[p]Przedziały prawdopodobieństwa", probLadder(m) + `<div class="note">Im wyższe prawdopodobieństwo, tym szerszy przedział. Pomarańczowa kreska = mediana (50% szans, że wydatek jest niższy, 50% — że wyższy).</div>`)}
-    ${blk("[p]Rozkład możliwych wydatków", `<div${WHY.prob(r, m, st)}>${probChart(m)}</div>`)}
-    <div class="two">
-      ${blk("[p]Sprawdź konkretną kwotę", pdf ? `<ul class="lines">${[0.5, 1, 2].map((k) => roundNice(m.median * k)).map((x) => `<li>Więcej niż ${fmt(x)} zł: <b>${Math.round(m.pAbove(x) * 100)}%</b> szans</li>`).join("")}</ul>` : `<div class="row" style="flex-wrap:nowrap"><span>Więcej niż</span><input id="probX" type="number" min="0" step="1000" value="${roundNice(m.median)}" style="max-width:150px"><span>zł</span></div>
-          <div id="probXout" class="probx"></div>`)}
-      ${blk("[p]Co najbardziej wpływa na niepewność", probSens(m))}
-    </div>
-    <div class="note">Podstawa: ${m.withR} z ${m.active} aktywnych reklam ma dane o zasięgu${m.cover < 1 ? st.fill && st.period !== "last30" ? ` — brakujące doszacowano proporcjonalnie (×${(1 / m.cover).toFixed(2).replace(".", ",")})` : " — reklam bez zasięgu nie doszacowano" : ""}. Suma ${st.period === "day" ? "dziennego" : st.period === "last30" ? "zasięgo-dni z ostatnich 30 dni" : "dziennego zasięgu × 30 dni"}: ${fmt(m.base)}. Założenia: CPM ${String(+m.used.cMin.toFixed(2)).replace(".", ",")}–${String(+m.used.cMax.toFixed(2)).replace(".", ",")} zł i częstotliwość ${String(+m.used.fMin.toFixed(2)).replace(".", ",")}–${String(+m.used.fMax.toFixed(2)).replace(".", ",")}${Math.min(st.freqMin, st.freqMax) < 1 ? " (częstotliwość nie może być niższa niż 1 — przyjęto 1)" : ""} — każdy zakres traktowany jako przedział ${st.conf}% pewności; dokładność zasięgu Meta ±${st.reachU}%. To prawdopodobieństwa <b>w ramach modelu</b>: jeśli rzeczywiste stawki są poza podanym zakresem, prawdziwy wydatek może wypaść poza przedziały.</div>`;
-}
 function diffVsMain(val, mainVal) {
   if (mainVal == null || val == null || mainVal === 0) return "";
   const p = (val - mainVal) / mainVal * 100;
@@ -7285,9 +7355,9 @@ function insights(list2) {
   const sortBy = (g) => [...list2].sort((a, b) => (g(b) || 0) - (g(a) || 0));
   const lead = (g) => sortBy(g)[0];
   const posOf = (g) => sortBy(g).indexOf(main) + 1;
-  const lA = lead((r) => r.s.aktywne), lC = lead((r) => r.s.miesSr), lN = lead((r) => r.s.n30), lE = lead((r) => r.s.evergreeny), lO = lead((r) => r.s.zOfertaProc), lI = lead((r) => r.idx.index);
+  const lA = lead((r) => r.s.aktywne), lC = lead((r) => bud(r)), lN = lead((r) => r.s.n30), lE = lead((r) => r.s.evergreeny), lO = lead((r) => r.s.zOfertaProc), lI = lead((r) => r.idx.index);
   out.push(`Najwyższy indeks aktywności: <b>${esc$9(lI.pageName)}</b> (${lI.idx.index}/100).`);
-  out.push(`Najwięcej aktywnych reklam: ${esc$9(lA.pageName)} (${fmt(lA.s.aktywne)})<span class="est">; najwyższy szacowany budżet: ${esc$9(lC.pageName)} (~${fmtK(lC.s.miesSr)} zł/mies.)</span>.`);
+  out.push(`Najwięcej aktywnych reklam: ${esc$9(lA.pageName)} (${fmt(lA.s.aktywne)})<span class="est">; najwyższy szacowany budżet: ${esc$9(lC.pageName)} (~${fmtK(bud(lC))} zł/mies.${budPer(list2) ? ", średnio w okresie" : ""})</span>.`);
   if (list2[0].s.okres) {
     const lP = lead((r) => r.s.okres.nowe);
     out.push(`Najwięcej nowych reklam w wybranym okresie: ${esc$9(lP.pageName)} (${fmt(lP.s.okres.nowe)}).`);
@@ -7300,8 +7370,8 @@ function insights(list2) {
     out.push(`Najintensywniej testuje: ${esc$9(t.pageName)} — ${t.testing.killRate}% reklam wyłączanych w ciągu 7 dni.`);
   }
   if (main) {
-    const totalCost = list2.reduce((s, r) => s + r.s.miesSr, 0);
-    out.push(`Twoja marka: ${posOf((r) => r.s.aktywne)}. miejsce na ${list2.length} pod względem aktywnych reklam<span class="est">, ${posOf((r) => r.s.miesSr)}. pod względem budżetu; udział w wydatkach ~${totalCost ? Math.round(main.s.miesSr / totalCost * 100) : 0}%</span>.`);
+    const totalCost = list2.reduce((s, r) => s + bud(r), 0);
+    out.push(`Twoja marka: ${posOf((r) => r.s.aktywne)}. miejsce na ${list2.length} pod względem aktywnych reklam<span class="est">, ${posOf((r) => bud(r))}. pod względem budżetu; udział w wydatkach ~${totalCost ? Math.round(bud(main) / totalCost * 100) : 0}%</span>.`);
     const growing = list2.filter((r) => !r.isMain && r.dir === "up").map((r) => esc$9(r.pageName));
     const basis = main.s.trendBase === "prev" ? "okres do okresu" : main.s.trendBase === "half" ? "w ramach okresu" : "90 dni";
     if (growing.length) out.push(`Konkurenci zwiększający aktywność (${basis}): ${growing.join(", ")}.`);
@@ -7391,8 +7461,8 @@ function recommendations(list2) {
   if (gw.theirs.length >= 3) add(3, "Przekaz", "Tematy, które porusza konkurencja, a Ty nie", `Konkurencja często używa słów: ${gw.theirs.slice(0, 6).map((x) => `„${esc$9(x[0])}”`).join(", ")}.`, "Sprawdź, czy te motywy pasują do Twojej oferty i przetestuj je w nowych kreacjach.");
   const platN = (r) => Object.values(r.msg.plat).filter((v) => v >= r.rows.length * 0.1).length;
   if (comps.length && platN(main) <= 1 && avg(platN) >= 2) add(3, "Formaty", "Poszerz umieszczenia", `Twoje reklamy są głównie na jednej platformie; konkurencja używa średnio ${avg(platN).toFixed(1).replace(".", ",")}.`, "Włącz Instagram (Reels/Stories) i Advantage+ placements, żeby obniżyć koszt dotarcia.");
-  const tot = list2.reduce((a, r) => a + r.s.miesSr, 0);
-  if (comps.length && tot && main.s.miesSr / tot < 0.6 / list2.length) add(2, "Budżet", "Niski udział w głosie", `Twój szacowany udział w wydatkach to ok. ${Math.round(main.s.miesSr / tot * 100)}% (średnio na markę ${Math.round(100 / list2.length)}%).`, "Skup budżet na 1–2 najlepszych konceptach i grupach, zamiast rozpraszać go na wiele kampanii.");
+  const tot = list2.reduce((a, r) => a + bud(r), 0);
+  if (comps.length && tot && bud(main) / tot < 0.6 / list2.length) add(2, "Budżet", "Niski udział w głosie", `Twój szacowany udział w wydatkach${budTag(list2)} to ok. ${Math.round(bud(main) / tot * 100)}% (średnio na markę ${Math.round(100 / list2.length)}%).`, "Skup budżet na 1–2 najlepszych konceptach i grupach, zamiast rozpraszać go na wiele kampanii.");
   for (const r of comps) if (r.changes && !r.changes.first && r.changes.newAds.length >= Math.max(10, r.changes.prev.aktywne * 0.3))
     add(1, "Monitoring", `${r.pageName} przyspiesza`, `Od ${r.changes.prevDate}: +${r.changes.newAds.length} nowych reklam, aktywnych ${r.changes.prev.aktywne} → ${r.changes.now.aktywne}.`, "Sprawdź nowe reklamy konkurenta (zakładka „Zmiany”) — może to start dużej kampanii lub promocji.");
   for (const r of comps) {
@@ -7423,9 +7493,9 @@ function recPlan(x, main, comps, list2) {
   const NOQ = "Efektu sprzedażowego nie da się policzyć z danych publicznych — poniżej mierzalny cel z benchmarku konkurencji.";
   const t = x.title, s = main.s, T = main.testing;
   if (/^Niski udział w głosie/.test(t)) {
-    const f = 1 / list2.length, O = comps.reduce((a, r) => a + r.s.miesSr, 0);
-    const Olo = comps.reduce((a, r) => a + r.s.miesSr * ciMul(r).lo, 0), Ohi = comps.reduce((a, r) => a + r.s.miesSr * ciMul(r).hi, 0);
-    const need = (v) => Math.max(0, f * v / (1 - f) - s.miesSr);
+    const f = 1 / list2.length, O = comps.reduce((a, r) => a + bud(r), 0);
+    const Olo = comps.reduce((a, r) => a + bud(r) * ciMul(r).lo, 0), Ohi = comps.reduce((a, r) => a + bud(r) * ciMul(r).hi, 0);
+    const need = (v) => Math.max(0, f * v / (1 - f) - bud(main));
     const mid2 = need(O), lo = need(Olo), hi = need(Ohi);
     return {
       effect: `Dojście do równego udziału w głosie (${Math.round(f * 100)}%) wymaga ok. <b>+${fmtK(roundNice(mid2))} zł / mies.</b> szacowanego budżetu Meta (80% szans: ${fmtKR(roundNice(lo), roundNice(hi))} zł) — przy obecnych wydatkach konkurencji i tym samym modelu co symulator budżetu. To efekt w widoczności, nie w sprzedaży.`,
@@ -7489,11 +7559,11 @@ function recPlan(x, main, comps, list2) {
 const RC_CORE = ["exec", "summary", "recs", "cmp-sov", "cmp-budget", "cmp-strategy", "cmp-message", "g-rz"];
 function brandStrip(list2) {
   if (!list2 || list2.length < 2) return "";
-  const tot = list2.reduce((a, r) => a + (r.s.miesSr || 0), 0);
+  const tot = list2.reduce((a, r) => a + bud(r), 0);
   return `<div class="bstrip">${list2.map((r, i) => {
     const t = r.s.okres && r.s.okresPrev && r.s.okresPrev.koszt ? r.s.okres.koszt / r.s.okresPrev.koszt - 1 : null;
     return `<div class="bs-c${r.isMain ? " me" : ""}"><div class="bs-n"><i style="background:${color(i)}"></i><b>${esc$9(r.pageName)}</b>${r.isMain ? "<em>Twoja marka</em>" : ""}</div>
-      <div class="bs-v"><span class="est"><b>${tot ? Math.round(r.s.miesSr / tot * 100) : 0}%</b><small>udział w głosie</small></span><span class="est"><b>~${fmtK(r.s.miesSr)} zł</b><small>szac. / mies.</small></span><span><b>${fmt(r.s.aktywne)}</b><small>aktywne</small></span>${t == null ? "" : `<span class="est ${t >= 0.1 ? "up" : t <= -0.1 ? "down" : ""}"><b>${t >= 0 ? "▲" : "▼"} ${Math.abs(Math.round(t * 100))}%</b><small>koszt okres do okresu</small></span>`}</div></div>`;
+      <div class="bs-v"><span class="est"><b>${tot ? Math.round(bud(r) / tot * 100) : 0}%</b><small>udział w głosie</small></span><span class="est"><b>~${fmtK(bud(r))} zł</b><small>szac. / mies.${budPer([r]) ? " (śr. w okresie)" : ""}</small></span><span><b>${fmt(r.s.aktywne)}</b><small>aktywne</small></span>${t == null ? "" : `<span class="est ${t >= 0.1 ? "up" : t <= -0.1 ? "down" : ""}"><b>${t >= 0 ? "▲" : "▼"} ${Math.abs(Math.round(t * 100))}%</b><small>koszt okres do okresu</small></span>`}</div></div>`;
   }).join("")}</div>`;
 }
 const PRIO = { 1: ["wysoki", "var(--bad)"], 2: ["średni", "var(--c5)"], 3: ["niski", "var(--c2)"] };
@@ -7506,7 +7576,7 @@ function scoreCard(r, i) {
     <div class="rp-sc-h"><span><span class="dot" style="background:${color(i)}"></span><b>${esc$9(r.pageName)}</b>${r.isMain ? '<span class="tag">Twoja marka</span>' : ""}</span><span class="idxchip"${WHY.index(r)}>${r.idx.index}<small>/100</small></span></div>
     <div class="rp-sc-g">
       <div${WHY.aktywne(r)}><b>${fmt(s.aktywne)}</b><span>aktywne reklamy</span></div>
-      <div class="est"${WHY.kosztMies(r)}><b>~${fmtK(s.miesSr)} zł</b><span>szac. koszt / mies. (prognoza)</span></div>
+      <div class="est"${WHY.kosztMies(r)}><b>~${fmtK(bud(r))} zł</b><span>szac. koszt / mies. ${budPer([r]) ? "(średnio w okresie)" : "(prognoza)"}</span></div>
       ${s.okres ? `<div${WHY.pmetric(r, "Nowe reklamy w okresie", "nowe")}><b>${fmt(s.okres.nowe)}${s.okresPrev && !s.prevStale ? ` <small class="${s.okres.nowe >= s.okresPrev.nowe ? "up" : "down"}">${s.okresPrev.nowe ? (s.okres.nowe >= s.okresPrev.nowe ? "+" : "") + Math.round((s.okres.nowe - s.okresPrev.nowe) / s.okresPrev.nowe * 100) + "%" : ""}</small>` : ""}</b><span>nowe w okresie</span></div>` : `<div${W("d", "Nowe reklamy w 30 dni", [`Reklamy z datą startu w ostatnich 30 dniach${s.ref < todayUTC ? " (do końca okresu)" : ""}: <b>${nd(s.n30)}</b>; 30 dni wcześniej: ${nd(s.p30)}.`], SRC_META)}><b>${nd(s.n30)}</b><span>nowe w 30 dni</span></div>`}
       <div${WHY.kill(r)}><b>${r.testing.killRate == null ? "—" : r.testing.killRate + "%"}</b><span>wyłączanych ≤7 dni</span></div>
       <div class="est"${WHY.wyswMies(r)}><b>~${fmtK(s.wyswMiesSr)}</b><span>szac. wyświetlenia / mies.</span></div>
@@ -7574,9 +7644,9 @@ const x5Rank = (list2, main, g) => [...list2].sort((a, b) => (g(b) || 0) - (g(a)
 function x5Data(list2) {
   const main = list2.find((r) => r.isMain);
   if (!main || list2.length < 2) return null;
-  const tot = list2.reduce((s, r) => s + (r.s.miesSr || 0), 0), my = main.s.miesSr || 0;
-  const byB = [...list2].sort((a, b) => (b.s.miesSr || 0) - (a.s.miesSr || 0)), pos = byB.indexOf(main) + 1;
-  const lead = byB[0], second = byB[1], gap = pos === 1 ? my - (second.s.miesSr || 0) : (lead.s.miesSr || 0) - my;
+  const tot = list2.reduce((s, r) => s + bud(r), 0), my = bud(main);
+  const byB = [...list2].sort((a, b) => bud(b) - bud(a)), pos = byB.indexOf(main) + 1;
+  const lead = byB[0], second = byB[1], gap = pos === 1 ? my - bud(second) : bud(lead) - my;
   const comps = list2.filter((r) => r !== main), fair = 100 / list2.length, sov = tot ? my / tot * 100 : 0;
   const per = !!main.s.okres, nv = (r) => per ? r.s.okres.nowe : r.s.n30;
   const cn = comps.map(nv).filter((v) => v != null).sort((a, b) => a - b), med2 = cn.length ? cn[Math.floor((cn.length - 1) / 2)] : null;
@@ -7588,7 +7658,7 @@ function x5Verdict(list2) {
   const nm = `<b>${esc$9(d.main.pageName)}</b>`, tempo = d.myNew == null || d.med == null ? "" : d.myNew >= d.med ? " Nowe kreacje dodaje szybciej niż konkurencja." : " Nowe kreacje dodaje wolniej niż konkurencja.";
   const B = x5Both(list2);
   const both = B ? ` <b>Po zsumowaniu Meta i Google</b> marka ma <b>${Math.round(B.sov)}%</b> udziału w ${B.n} ${plPL(B.n, "marce", "markach", "markach")} z danymi w obu kanałach${B.pos ? `, co daje <b>${B.pos}. miejsce</b>` : ""}${B.gShare != null ? `, a Google odpowiada za <b>${Math.round(B.gShare)}%</b> jej szacowanego budżetu` : ""}.${B.cov && B.cov.gap ? ` Dane Google kończą się ${rcDate(B.cov.date)}.` : ""}` : "";
-  return (d.pos === 1 ? `${nm} jest liderem szacowanych wydatków w Meta: <b>${Math.round(d.sov)}%</b> udziału w głosie i ok. <b>${fmtK(Math.abs(d.gap))} zł</b> miesięcznie przewagi nad marką ${esc$9(d.second.pageName)}.${tempo}` : `${nm} zajmuje <b>${d.pos}. miejsce z ${list2.length}</b> w szacowanych wydatkach w Meta: <b>${Math.round(d.sov)}%</b> udziału w głosie, do lidera (${esc$9(d.lead.pageName)}) brakuje ok. <b>${fmtK(Math.abs(d.gap))} zł</b> miesięcznie.${tempo}`) + both;
+  return (d.pos === 1 ? `${nm} jest liderem szacowanych wydatków w Meta${d.per ? " (średnio w wybranym okresie)" : ""}: <b>${Math.round(d.sov)}%</b> udziału w głosie i ok. <b>${fmtK(Math.abs(d.gap))} zł</b> miesięcznie przewagi nad marką ${esc$9(d.second.pageName)}.${tempo}` : `${nm} zajmuje <b>${d.pos}. miejsce z ${list2.length}</b> w szacowanych wydatkach w Meta${d.per ? " (średnio w wybranym okresie)" : ""}: <b>${Math.round(d.sov)}%</b> udziału w głosie, do lidera (${esc$9(d.lead.pageName)}) brakuje ok. <b>${fmtK(Math.abs(d.gap))} zł</b> miesięcznie.${tempo}`) + both;
 }
 function x5Act(list2) {
   const main = list2.find((r) => r.isMain);
@@ -7656,9 +7726,9 @@ function x5Tiles(list2) {
   const A = x5Act(list2);
   return `<div class="bigk x5-k">
     ${A ? bk(W("c", "Aktywne reklamy", [`Twoja marka: <b>${fmt(A.my)}</b>`, `Wszystkie porównywane marki: ${fmt(A.tot)}`, `Równy podział przy ${n} markach to ${Math.round(A.fair)}%.`], SRC_META), "Aktywne reklamy", `${fmt(A.my)}`, `${Math.round(A.share)}% aktywnych | miejsce ${A.pos} z ${n}`, " only-noest") : ""}
-    ${bk(W("p", "Udział w głosie (wydatki)", [`Szac. wydatki Twojej marki: <b>~${fmtK(d.my)} zł/mies.</b>`, `Suma porównywanych marek: ~${fmtK(d.tot)} zł/mies.`, `Równy podział przy ${n} markach to ${Math.round(fair)}%.`, "Szacunek z zasięgu aktywnych reklam — rząd wielkości, nie faktura."], SRC_META), "Udział w głosie", Math.round(sov) + "%", `${st(sovC)}równy podział: ${Math.round(fair)}%`)}
-    ${bk(W("p", "Pozycja w szacowanych wydatkach", list2.map((r) => `${esc$9(r.pageName)}: ~${fmtK(r.s.miesSr)} zł/mies.`), SRC_META), "Pozycja w wydatkach", `${pos}<small>z ${n}</small>`, `${st(pos === 1 ? "good" : pos <= Math.ceil(n / 2) ? "warn" : "bad")}${pos === 1 ? "lider zestawienia" : "lider: " + esc$9(lead.pageName)}`)}
-    ${bk(W("p", pos === 1 ? "Przewaga nad drugą marką" : "Luka do lidera", [pos === 1 ? `Twoje ~${fmtK(d.my)} zł vs ${esc$9(second.pageName)} ~${fmtK(second.s.miesSr)} zł/mies.` : `${esc$9(lead.pageName)} ~${fmtK(lead.s.miesSr)} zł vs Twoje ~${fmtK(d.my)} zł/mies.`, "Różnica szacowanych miesięcznych wydatków."], SRC_META), pos === 1 ? "Przewaga nad nr 2" : "Luka do lidera", `${pos === 1 ? "+" : "−"}${fmtK(Math.abs(gap))}<small>zł/mies.</small>`, `${st(pos === 1 ? "good" : "warn")}${pos === 1 ? "nad: " + esc$9(second.pageName) : "do: " + esc$9(lead.pageName)}`)}
+    ${bk(W("p", "Udział w głosie (wydatki)", [`Szac. wydatki Twojej marki: <b>~${fmtK(d.my)} zł/mies.</b>`, `Suma porównywanych marek: ~${fmtK(d.tot)} zł/mies.`, `Równy podział przy ${n} markach to ${Math.round(fair)}%.`, d.per ? "Średnia z wybranego okresu na miesiąc (szacunek z zasięgu reklam emitowanych w okresie) — rząd wielkości, nie faktura." : "Szacunek z zasięgu aktywnych reklam — rząd wielkości, nie faktura."], SRC_META), "Udział w głosie", Math.round(sov) + "%", `${st(sovC)}równy podział: ${Math.round(fair)}%`)}
+    ${bk(W("p", "Pozycja w szacowanych wydatkach", list2.map((r) => `${esc$9(r.pageName)}: ~${fmtK(bud(r))} zł/mies.${budTag([r])}`), SRC_META), "Pozycja w wydatkach", `${pos}<small>z ${n}</small>`, `${st(pos === 1 ? "good" : pos <= Math.ceil(n / 2) ? "warn" : "bad")}${pos === 1 ? "lider zestawienia" : "lider: " + esc$9(lead.pageName)}`)}
+    ${bk(W("p", pos === 1 ? "Przewaga nad drugą marką" : "Luka do lidera", [pos === 1 ? `Twoje ~${fmtK(d.my)} zł vs ${esc$9(second.pageName)} ~${fmtK(bud(second))} zł/mies.${budTag(list2)}` : `${esc$9(lead.pageName)} ~${fmtK(bud(lead))} zł vs Twoje ~${fmtK(d.my)} zł/mies.`, "Różnica szacowanych miesięcznych wydatków."], SRC_META), pos === 1 ? "Przewaga nad nr 2" : "Luka do lidera", `${pos === 1 ? "+" : "−"}${fmtK(Math.abs(gap))}<small>zł/mies.</small>`, `${st(pos === 1 ? "good" : "warn")}${pos === 1 ? "nad: " + esc$9(second.pageName) : "do: " + esc$9(lead.pageName)}`)}
     ${bk(W("c", per ? "Nowe reklamy w wybranym okresie" : "Nowe reklamy w 30 dni", [`Twoja marka: <b>${myNew == null ? "brak danych" : fmt(myNew)}</b>`, `Mediana konkurentów: ${med2 == null ? "brak danych" : fmt(med2)}`, `Pozycja w indeksie aktywności: ${idxPos} z ${n}.`], SRC_META), "Tempo nowych kreacji", `${myNew == null ? "—" : fmt(myNew)}<small>${per ? "w okresie" : "/ 30 dni"}</small>`, `${st(newC)}mediana konkurencji: ${med2 == null ? "—" : fmt(med2)}`)}
   </div>`;
 }
@@ -7675,7 +7745,7 @@ function heatMap(list2) {
   const gcol = estOn() ? gcol0 : gcol0.filter((c) => /kreacje/.test(c[0]));
   return heatMapGen(list2.map((r, i) => ({ name: r.pageName, me: r.isMain, color: color(i), spark: (r.months || []).slice(-12).map((m) => m.nowe) })), [
     ["Aktywne", g((r) => r.s.aktywne), (v) => fmt(v)],
-    ...estOn() ? [["Budżet / mies.", g((r) => r.s.miesSr), (v) => "~" + fmtK(v)]] : [],
+    ...estOn() ? [[budPer(list2) ? "Budżet / mies. (śr. w okresie)" : "Budżet / mies.", g((r) => bud(r)), (v) => "~" + fmtK(v)]] : [],
     ["Nowe", g((r) => r.s.okres ? r.s.okres.nowe : r.s.n30), (v) => fmt(v)],
     ["Wideo", g((r) => r.mediaLoaded ? r.s.wideo : null), (v) => v + "%"],
     ["Z ofertą", g((r) => r.s.zOfertaProc), (v) => v + "%"],
@@ -7683,7 +7753,7 @@ function heatMap(list2) {
     ["Evergreeny", g((r) => r.s.evergreeny), (v) => fmt(v)],
     ["Indeks", g((r) => r.idx.index), (v) => String(v)],
     ...gcol
-  ], { sparkLabel: "Nowe / mies.", sparkNote: "Linia: nowe reklamy miesiąc po miesiącu (do 12 miesięcy)." + (B ? " Kolumny Meta liczone z prognozy, kolumny Google i „Razem” ze średniej z okresu." + (gCov() ? ` Dane Google sięgają do ${rcDate(gCov().date)} — późniejsze tygodnie to brak danych w Transparency Center, nie zerowe wydatki.` : "") : "") });
+  ], { sparkLabel: "Nowe / mies.", sparkNote: "Linia: nowe reklamy miesiąc po miesiącu (do 12 miesięcy)." + (B ? (budPer(list2) ? " Wszystkie kolumny budżetu liczone ze średniej z okresu." : " Kolumny Meta liczone z prognozy, kolumny Google i „Razem” ze średniej z okresu.") + (gCov() ? ` Dane Google sięgają do ${rcDate(gCov().date)} — późniejsze tygodnie to brak danych w Transparency Center, nie zerowe wydatki.` : "") : "") });
 }
 function dataFlags(list2) {
   const F2 = [];
@@ -8304,7 +8374,9 @@ function currentSet(client) {
     const el2 = $(id);
     if (el2) src[k] = !!el2.checked;
   }
-  return { client: String(client || "").trim(), brand: $("brand").value, page: $("page").value, comp: $("comp").value, world: $("world").checked, countries: [...selected], lang: $("lang").value, limDef: $("limDef").value, limits: { ...limMap }, asm: Object.fromEntries(setupBrands().filter((b) => asmMap[b.key]).map((b) => [b.key, asmMap[b.key]])), period: { v: $("period").value, from: $("pFrom").value, to: $("pTo").value, mode: perModeVal() }, src, scope: SCOPE.snapshot(), cat: catSnapshot(), savedAt: iso(todayUTC) };
+  const o = { client: String(client || "").trim(), brand: $("brand").value, page: $("page").value, comp: $("comp").value, world: $("world").checked, countries: [...selected], lang: $("lang").value, limDef: $("limDef").value, limits: { ...limMap }, asm: Object.fromEntries(setupBrands().filter((b) => asmMap[b.key]).map((b) => [b.key, asmMap[b.key]])), period: { v: $("period").value, from: $("pFrom").value, to: $("pTo").value, mode: perModeVal() }, src, scope: SCOPE.snapshot(), cat: catSnapshot(), savedAt: iso(todayUTC) };
+  o.est = estOn();
+  return o;
 }
 function storeSet(name, client) {
   name = String(name || "").trim();
@@ -8372,6 +8444,13 @@ function applySet(s) {
     if (el2) el2.dispatchEvent(new Event("input", { bubbles: true }));
   });
   catApply(s.cat);
+  if (s.est != null) {
+    const cb = $("fxEst");
+    if (cb && cb.checked !== !!s.est) {
+      cb.checked = !!s.est;
+      cb.dispatchEvent(new Event("change"));
+    }
+  }
   document.dispatchEvent(new CustomEvent("rc:set"));
 }
 function loadSet(name) {
@@ -9300,13 +9379,23 @@ function metaCards() {
     const acc = metaAccs(b), bad = acc ? badIds(acc) : [];
     return `<div class="fx-bc" data-mk="${esc$1(b.mk)}" data-nk="${esc$1(b.nk)}">
       <div class="fx-bh"><span class="fx-bi">${i + 1}/${bs.length}</span><b>${esc$1(b.name)}</b>${b.main ? "<em>Twoja marka</em>" : ""}</div>
-      ${acc == null ? `<div class="hint">Marka z wczytanej analizy - nie ma jej w polach kroku 3.</div>` : `<label class="fx-f fx-acc"><span>Konta Meta: ID strony albo link z Biblioteki Reklam (kilka po przecinku)</span>
-        <input data-acc value="${esc$1(acc)}" placeholder="puste = szukamy strony po nazwie „${esc$1(b.name)}”" autocomplete="off"${bad.length ? ' class="bad"' : ""}></label>
+      ${acc == null ? `<div class="hint">Marka z wczytanej analizy - nie ma jej w polach kroku 3.</div>` : `<div class="fx-f fx-acc"><span>Konta Meta: ID strony albo link z Biblioteki Reklam (kilka kont tej samej marki: „+ konto”)</span>
+        ${accInputs(b, acc)}</div>
         <div class="fx-accl">${libLink("meta", b.name, `Znajdź „${b.name}” w Bibliotece Reklam`)}<span class="hint">Skopiuj stamtąd link do strony albo jej ID i wklej wyżej.</span></div>
         ${bad.length ? `<div class="fx-bad">Nie rozpoznano: ${esc$1(bad.join(", "))}. Wklej ID strony (same cyfry) albo link z Biblioteki Reklam.</div>` : ""}`}
       ${ownHtml("meta", b.mk)}</div>`;
   }).join("");
 }
+const ACC_MAX = 10, accExtra = {};
+const accSplit = (v) => String(v || "").split(/[\s,+|]+/).filter(Boolean);
+function accInputs(b, acc) {
+  const list2 = accSplit(acc);
+  if (!list2.length) list2.push("");
+  for (let i = 0; i < (accExtra[b.nk] || 0) && list2.length < ACC_MAX; i++) list2.push("");
+  return `<div class="fx-accs">${list2.map((a, ai) => `<div class="fx-accr"><input data-acc data-ai="${ai}" value="${esc$1(a)}" placeholder="${ai ? `konto ${ai + 1}: ID strony albo link` : `puste = szukamy strony po nazwie „${esc$1(b.name)}”`}" aria-label="Konto Meta ${ai + 1} marki ${esc$1(b.name)}" autocomplete="off"${a && parsePageId(a) === void 0 ? ' class="bad"' : ""}>${list2.length > 1 ? `<button type="button" class="ghost mini fx-accx" data-acc-x="${ai}" title="Usuń to konto" aria-label="Usuń konto ${ai + 1}">×</button>` : ""}</div>`).join("")}
+    ${list2.length < ACC_MAX ? `<button type="button" class="ghost mini fx-acca" data-acc-add>+ konto</button>` : `<div class="hint">Maksymalnie ${ACC_MAX} kont na markę.</div>`}</div>`;
+}
+const cardAccs = (c) => [...c.querySelectorAll("input[data-acc]")].map((i) => i.value.trim());
 function setMetaAccs(b, v) {
   const before = brands();
   v = String(v || "").split(/[\s,+|]+/).filter(Boolean).join(", ");
@@ -9715,12 +9804,32 @@ function initLayout() {
     }
     if (t.matches("[data-acc]")) {
       const c = t.closest(".fx-bc"), b = brands().find((x) => x.nk === c.dataset.nk);
-      if (b) setMetaAccs(b, t.value);
+      if (b) {
+        const v = cardAccs(c);
+        accExtra[b.nk] = Math.max(0, v.filter((x) => !x).length - (accSplit(v.join(",")).length ? 0 : 1));
+        setMetaAccs(b, v.join(", "));
+      }
       pend = true;
       later();
     }
   });
   b4.addEventListener("click", (e) => {
+    const ab = e.target.closest("[data-acc-add],[data-acc-x]");
+    if (ab) {
+      const c = ab.closest(".fx-bc"), b = c && brands().find((x) => x.nk === c.dataset.nk);
+      if (!b) return;
+      const v = cardAccs(c), nk = b.nk;
+      if (ab.dataset.accX != null) {
+        v.splice(+ab.dataset.accX, 1);
+        accExtra[nk] = Math.max(0, v.filter((x) => !x).length - (accSplit(v.join(",")).length ? 0 : 1));
+      } else accExtra[nk] = v.filter((x) => !x).length + (accSplit(v.join(",")).length ? 1 : 0);
+      setMetaAccs(b, v.join(", "));
+      if (document.activeElement) document.activeElement.blur();
+      drawMeta();
+      const card2 = [...metaBox.querySelectorAll(".fx-bc")].find((x) => x.dataset.nk === nk), ins = card2 ? card2.querySelectorAll("input[data-acc]") : [];
+      if (ab.dataset.accAdd != null && ins.length) ins[ins.length - 1].focus();
+      return;
+    }
     const r = e.target.closest("[data-own-reset]");
     if (!r) return;
     const own = r.closest(".fx-own"), s = own.dataset.src, k = own.dataset.k;
@@ -9780,6 +9889,11 @@ function estRefresh() {
   } catch (e) {
   }
   setTimeout(() => {
+    const ch = document.querySelector('[data-ch].on, [data-ch][aria-selected="true"]');
+    if (ch && ch.offsetParent === null) {
+      const alt = [...document.querySelectorAll("[data-ch]")].find((b) => b.offsetParent !== null);
+      if (alt) alt.click();
+    }
     for (const on2 of document.querySelectorAll('.tabs2 .on, .tabs2 [aria-selected="true"]')) {
       if (on2.offsetParent !== null) continue;
       const alt = [...on2.parentElement.children].find((b) => b !== on2 && b.offsetParent !== null);
@@ -11998,7 +12112,7 @@ P.changes = (r) => {
     return `<span class="${x > 0 ? "up" : x < 0 ? "down" : ""}">${x > 0 ? "+" : ""}${f(x)}${u}</span>`;
   };
   const bdl = c.basisDiff || (c.rbDiff ? ["geo"] : []);
-  return `${bdl.length ? `<div class="note">Od poprzedniej migawki zmieniła się podstawa kosztu: <b>${bdl.map((k) => BASIS_LBL[k]).join(", ")}</b>. Liczby reklam porównujemy normalnie, ale zmiany kosztu nie — różnica byłaby zmianą założeń, a nie budżetu marki. Porównanie kwot wróci przy następnej analizie na tych samych założeniach.</div>` : ""}${see(`Porównanie z migawką z <b>${c.prevDate}</b> (${__dn(c.days)} temu): <b>+${c.newAds.length}</b> nowych reklam w bibliotece, <b>${c.ended.length}</b> wyłączonych, aktywnych ${d(c.now.aktywne, c.prev.aktywne)}, szacowany koszt ${d(c.now.miesSr, c.prev.miesSr, fmtK, " zł")}/mies.`)}
+  return `${catActive() ? `<div class="note"><b>Bez zawężenia do kategorii:</b> migawki zapisują wszystkie reklamy marki, więc ta zakładka porównuje całą bibliotekę, a nie tylko „${esc$9(catName())}”.</div>` : ""}${bdl.length ? `<div class="note">Od poprzedniej migawki zmieniła się podstawa kosztu: <b>${bdl.map((k) => BASIS_LBL[k]).join(", ")}</b>. Liczby reklam porównujemy normalnie, ale zmiany kosztu nie — różnica byłaby zmianą założeń, a nie budżetu marki. Porównanie kwot wróci przy następnej analizie na tych samych założeniach.</div>` : ""}${see(`Porównanie z migawką z <b>${c.prevDate}</b> (${__dn(c.days)} temu): <b>+${c.newAds.length}</b> nowych reklam w bibliotece, <b>${c.ended.length}</b> wyłączonych, aktywnych ${d(c.now.aktywne, c.prev.aktywne)}, szacowany koszt ${d(c.now.miesSr, c.prev.miesSr, fmtK, " zł")}/mies.`)}
     ${miniKpis("c", [[`${fmt(c.now.aktywne)} <small>${d(c.now.aktywne, c.prev.aktywne)}</small>`, "aktywne reklamy"], [`${fmtK(c.now.miesSr)} zł <small>${d(c.now.miesSr, c.prev.miesSr, fmtK)}</small>`, "szac. koszt / mies."], [`+${c.newAds.length}`, "nowe reklamy"], [String(c.ended.length), "wyłączone reklamy"], [`+${c.newEv.length}`, `nowe evergreeny (${c.evDays || 30}+ dni)`]])}
     <div class="two">
       ${blk(`[d]Nowe reklamy (${c.newAds.length})`, c.newAds.length ? c.newAds.slice(0, 8).map((x) => adLine(x)).join("") + (c.newAds.length > 8 ? `<div class="hint">+ ${c.newAds.length - 8} kolejnych w Excelu (zakładka „Zmiany”).</div>` : "") : `<div class="sub nodata">Brak.</div>`)}
@@ -12239,6 +12353,7 @@ const x5Strip = (s) => {
 const rcDate = (d) => d ? d.slice(8, 10) + "." + d.slice(5, 7) + "." + d.slice(0, 4) : "—";
 function rcCombo(sel2) {
   try {
+    if (catActive()) return null;
     const g = GM;
     if (!rcG() || !g || !g.RZ) return null;
     if (!g.RZ.rows || !g.RZ.rows.length) {
@@ -12328,11 +12443,11 @@ function execPdfPage(sel2, top2) {
   let gHtml = "", mix = "";
   if (G2) {
     const gm = G2.res.find((x) => x.main) || G2.res[0];
-    if (gm && gm.n) gHtml = `<div class="rp-exec-sub">Google Ads — ${esc$9(gm.name)}</div>${G2.heroCards(gm)}`;
+    if (gm && gm.n) gHtml = `<div class="rp-exec-sub">Google Ads — ${esc$9(gm.name)}${catActive() ? ` <span class="rp-basis">cała marka, bez zawężenia do kategorii „${esc$9(catName())}”</span>` : ""}</div>${G2.heroCards(gm)}`;
     const cb = rcCombo(sel2);
-    const rows = cb ? cb.rows.filter((x) => x.g && x.m).map((x) => ({ n: x.name, m: x.mc || 0, g: x.gc || 0 })) : sel2.map((r, i) => {
+    const rows = catActive() ? [] : cb ? cb.rows.filter((x) => x.g && x.m).map((x) => ({ n: x.name, m: x.mc || 0, g: x.gc || 0 })) : sel2.map((r, i) => {
       const g = G2.res.find((x) => rcNorm(x.name) === rcNorm(r.brand) || rcNorm(x.name) === rcNorm(r.pageName));
-      return { n: r.pageName, m: r.s.miesSr || 0, g: g ? g.costMoMid || 0 : null };
+      return { n: r.pageName, m: bud(r), g: g ? g.costMoMid || 0 : null };
     }).filter((x) => x.g != null);
     const mx = Math.max(...rows.map((x) => x.m + x.g), 1);
     if (rows.length) mix = `<div class="rp-exec-sub">Podział szacowanego budżetu: Meta i Google <span class="rp-basis">średnia z okresu × 30 dni${cb && cb.cov && cb.cov.gap ? ` · dane Google do ${rcDate(cb.cov.date)}` : ""}</span></div><div class="rp-mix">${rows.map((x) => `<div><span>${esc$9(x.n)}</span><span class="bar"><i style="width:${(x.m / mx * 100).toFixed(1)}%;background:var(--c0)"></i><i style="width:${(x.g / mx * 100).toFixed(1)}%;background:var(--c1)"></i></span><span class="v"><b>~${fmtK(x.m + x.g)} zł</b> · Google ${x.m + x.g ? Math.round(x.g / (x.m + x.g) * 100) : 0}%</span></div>`).join("")}</div><div class="rp-mixleg"><span><i style="background:var(--c0)"></i>Meta</span><span><i style="background:var(--c1)"></i>Google</span></div>`;
@@ -12340,7 +12455,7 @@ function execPdfPage(sel2, top2) {
   return `<section class="rp-page rp-exec">${top2}
     <div class="rp-kicker">Dla zarządu · jedna strona</div><h2 class="rp-h">Raport w skrócie</h2>
     <p class="x5-verdict">${x5VerdictView(sel2)}</p>
-    <div class="rp-exec-sub">Meta — ${esc$9(d.main.pageName)}${G2 ? ` <span class="rp-basis">prognoza z dzisiejszego tempa emisji</span>` : ""}</div>${x5Tiles(sel2)}
+    <div class="rp-exec-sub">Meta — ${esc$9(d.main.pageName)}${G2 || d.per ? ` <span class="rp-basis">${d.per ? "średnio w wybranym okresie" : "prognoza z dzisiejszego tempa emisji"}${catActive() ? ` · tylko kategoria „${esc$9(catName())}”` : ""}</span>` : catActive() ? ` <span class="rp-basis">tylko kategoria „${esc$9(catName())}”</span>` : ""}</div>${x5Tiles(sel2)}
     ${gHtml}${(() => {
     const t = x5TilesBoth(sel2);
     return t ? `<div class="rp-exec-sub">Meta i Google razem — ${esc$9(d.main.pageName)} <span class="rp-basis">średnia z okresu × 30 dni</span></div>${t}` : "";
@@ -12401,7 +12516,7 @@ function simBoxGen(data, o = {}) {
     <div class="note">Symulacja zakłada, że konkurenci utrzymają dzisiejsze szacowane wydatki, a Twój zasięg rośnie proporcjonalnie do budżetu. To scenariusz do rozmowy o budżecie, nie prognoza wyniku sprzedażowego.</div>
   </div>`;
 }
-const simBox = (list2) => list2.some((r) => r.isMain) ? simBoxGen(list2.map((r, i) => ({ n: r.pageName, v: r.s.miesSr || 0, me: !!r.isMain, c: color(i) })), { ch: "Meta" }) : "";
+const simBox = (list2) => list2.some((r) => r.isMain) ? simBoxGen(list2.map((r, i) => ({ n: r.pageName, v: bud(r), me: !!r.isMain, c: color(i) })), { ch: "Meta" }) : "";
 function simInit(root) {
   document.querySelectorAll(".sim[data-sim]").forEach((b) => {
     if (!b.dataset.simok) {
@@ -12649,13 +12764,13 @@ function sovForecastBlock(list2) {
 C.sov = (list2) => {
   const keys = list2[0].months.map((m) => m.key);
   const main = list2.find((r) => r.isMain);
-  const tot = list2.reduce((s, r) => s + r.s.miesSr, 0);
+  const tot = list2.reduce((s, r) => s + bud(r), 0);
   const totP = list2[0].s.okres ? list2.reduce((s, r) => s + r.s.okres.koszt, 0) : 0;
-  return `${main ? see(list2[0].s.okres ? `W wybranym okresie Twój szacowany udział w wydatkach to <b>${totP ? Math.round(main.s.okres.koszt / totP * 100) : 0}%</b>, w nowych reklamach <b>${pct(main.s.okres.nowe, list2.reduce((s, r) => s + r.s.okres.nowe, 0))}%</b>. Prognoza „na dziś” (tylko reklamy aktywne dziś): <b>${tot ? Math.round(main.s.miesSr / tot * 100) : 0}%</b> wydatków — różnica pokazuje, czy marka przyspiesza, czy zwalnia.` : `Twój szacowany udział w wydatkach: <b>${tot ? Math.round(main.s.miesSr / tot * 100) : 0}%</b>, w aktywnych reklamach: <b>${pct(main.s.aktywne, list2.reduce((s, r) => s + r.s.aktywne, 0))}%</b>.`) : ""}
+  return `${main ? see(list2[0].s.okres ? `W wybranym okresie Twój szacowany udział w wydatkach to <b>${totP ? Math.round(main.s.okres.koszt / totP * 100) : 0}%</b>, w nowych reklamach <b>${pct(main.s.okres.nowe, list2.reduce((s, r) => s + r.s.okres.nowe, 0))}%</b>. Prognoza „na dziś” (tylko reklamy aktywne dziś): <b>${tot ? Math.round(main.s.miesSr / tot * 100) : 0}%</b> wydatków — różnica pokazuje, czy marka przyspiesza, czy zwalnia.` : `Twój szacowany udział w wydatkach: <b>${tot ? Math.round(bud(main) / tot * 100) : 0}%</b>, w aktywnych reklamach: <b>${pct(main.s.aktywne, list2.reduce((s, r) => s + r.s.aktywne, 0))}%</b>.`) : ""}
     ${simBox(list2)}
     <div class="segtog" role="group" aria-label="Sposób pokazywania"><button data-shareabs="0" class="${view.shareAbs ? "" : "on"}">Udział %</button><button data-shareabs="1" class="${view.shareAbs ? "on" : ""}">Wartości</button></div>
     <div class="three">
-      ${blk(list2[0].s.okres ? "[p]Prognoza wydatków / mies. (aktywne dziś)" : "[p]Szacowane wydatki / mies.", shareBlock(list2, (r) => r.s.miesSr, "zł"))}
+      ${blk(budPer(list2) ? "[p]Szacowane wydatki / mies. (średnio w okresie)" : "[p]Szacowane wydatki / mies.", shareBlock(list2, (r) => bud(r), "zł"))}
       ${blk(list2[0].s.okres ? "[c]Aktywne dziś" : "[c]Aktywne reklamy", shareBlock(list2, (r) => r.s.aktywne, "reklam"))}
       ${blk("[c]Dzienny zasięg", shareBlock(list2, (r) => r.s.dziennyZasieg, "osób"))}
     </div>
@@ -12800,7 +12915,7 @@ C.ranks = (list2) => `${blk("[p]Indeks aktywności reklamowej", `<div class="gau
   ${blk("[p]Składowe indeksu", `<div class="rank">${INDEX_PARTS.map(([k, l]) => rankBlock(list2, l, (r) => Math.round(r.idx.parts[k]))).join("")}</div>`)}
   ${blk("[c]Rankingi", `<div class="rank">
     ${rankBlock(list2, "Aktywne reklamy", (r) => r.s.aktywne)}
-    ${rankBlock(list2, "Szacowany koszt / mies.", (r) => r.s.miesSr, " zł").replace("<div>", '<div class="est">')}
+    ${rankBlock(list2, "Szacowany koszt / mies." + budTag(list2), (r) => bud(r), " zł").replace("<div>", '<div class="est">')}
     ${rankBlock(list2, "Szac. wyświetlenia / mies.", (r) => r.s.wyswMiesSr).replace("<div>", '<div class="est">')}
     ${list2[0].s.okres ? rankBlock(list2, "Nowe reklamy w okresie", (r) => r.s.okres.nowe) : rankBlock(list2, "Nowe reklamy (30 dni)", (r) => r.s.n30)}
     ${rankBlock(list2, "Evergreeny", (r) => r.s.evergreeny)}
@@ -12813,7 +12928,8 @@ C.ranks = (list2) => `${blk("[p]Indeks aktywności reklamowej", `<div class="gau
   <div class="note est">Koszty to estymacja liczona tymi samymi założeniami dla wszystkich marek — do porównań, nie jako dokładny budżet.</div>`;
 C.budget = (list2) => {
   const ms = list2.map((r, i) => ({ r, i, m: probModel(r, probDefaults(r)) }));
-  return `${blk("[p]Szacowany budżet z przedziałami prawdopodobieństwa", probCompare(list2))}
+  return `${budPer(list2) ? blk("[p]Szacowany budżet / mies. (średnio w wybranym okresie)", shareBlock(list2, (r) => bud(r), "zł") + `<div class="note">Średnia z okresu: szacowany koszt reklam emitowanych w okresie (także już wyłączonych) przeliczony na miesiąc. Na tej liczbie opierają się nagłówki, werdykt, kafle i rankingi. Niżej prognoza z dzisiejszego tempa emisji, która może wskazać inną kolejność, jeśli marka przyspieszyła albo zwolniła.</div>`) : ""}
+  ${blk(budPer(list2) ? "[p]Prognoza przy obecnej aktywności: przedziały prawdopodobieństwa" : "[p]Szacowany budżet z przedziałami prawdopodobieństwa", probCompare(list2))}
   <div class="two">${ms.map(({ r, i, m }) => blk(`[p]Przedziały: ${esc$9(r.pageName)}`, m.base > 0 ? `<div class="sub" style="margin-bottom:10px"><span class="dot" style="background:${color(i)}"></span> Najbardziej prawdopodobnie: <b>~${fmt(roundNice(m.median))} zł / mies.</b></div>${probLadder(m)}<button class="ghost mini gobud" data-gobud="${r.uid}" style="margin-top:12px">Pełna analiza budżetu tej marki →</button>` : NODATA)).join("")}</div>
   ${seasonBlock(list2)}
   <div class="note">Pełna analiza (wykres rozkładu, „sprawdź konkretną kwotę”, własne założenia tylko dla zakładki) jest w zakładce „Prawdopodobny budżet” każdej marki.</div>`;
@@ -14302,6 +14418,7 @@ let CAT_GEN = 1;
 const catSplit = (v) => [...new Set(String(v || "").split(/[,;\n]/).map((x) => x.trim()).filter((x) => x.length >= 2))].slice(0, 80);
 const catActive = () => !!(CAT.on && CAT.inc.length);
 const catName = () => CAT.name || CAT.inc.slice(0, 3).join(", ");
+const catLabel = () => catName();
 const catNorm = (s) => {
   let o = "";
   for (const ch of String(s || "").normalize("NFC")) {
@@ -14729,6 +14846,7 @@ function rcHead(id, list2) {
     const nm = (r) => r.pageName;
     const zl = (v) => rcZl(v);
     const d = x5Data(list2);
+    const bz = budTag(list2);
     if (!estOn() && (id === "exec" || id === "summary")) {
       const a = x5Act(list2);
       if (!a) return "";
@@ -14737,15 +14855,15 @@ function rcHead(id, list2) {
     if (!estOn() && (id === "cmp-sov" || id === "cmp-budget")) return "";
     if (id === "exec" || id === "summary") {
       if (!d) return "";
-      return d.pos === 1 ? `${nm(main)} prowadzi w wydatkach: ~${zl(d.gap)}/mies. przewagi nad ${nm(d.second)}` : `${nm(d.lead)} wydaje ~${zl(d.gap)}/mies. więcej niż ${nm(main)}`;
+      return (d.pos === 1 ? `${nm(main)} prowadzi w wydatkach: ~${zl(d.gap)}/mies. przewagi nad ${nm(d.second)}` : `${nm(d.lead)} wydaje ~${zl(d.gap)}/mies. więcej niż ${nm(main)}`) + bz;
     }
     if (id === "cmp-sov") {
       if (!d) return "";
-      return d.pos === 1 ? `${nm(main)} ma ${Math.round(d.sov)}% udziału w głosie i prowadzi` : `${nm(main)} ma ${Math.round(d.sov)}% udziału w głosie, lider to ${nm(d.lead)}`;
+      return (d.pos === 1 ? `${nm(main)} ma ${Math.round(d.sov)}% udziału w głosie i prowadzi` : `${nm(main)} ma ${Math.round(d.sov)}% udziału w głosie, lider to ${nm(d.lead)}`) + bz;
     }
     if (id === "cmp-budget") {
-      const l = by((r) => r.s.miesSr)[0];
-      return l && l.s.miesSr ? `Najwyższy szacowany budżet ma ${nm(l)}: ~${zl(l.s.miesSr)} miesięcznie` : "";
+      const l = by((r) => bud(r))[0];
+      return l && bud(l) ? `Najwyższy szacowany budżet ma ${nm(l)}: ~${zl(bud(l))} miesięcznie` + bz : "";
     }
     if (id === "cmp-creative") {
       const per = !!(main.s && main.s.okres), v = (r) => per ? r.s.okres && r.s.okres.nowe : r.s.n30, l = by(v)[0];
@@ -16591,6 +16709,10 @@ const __test$1 = {
   rcAnyData,
   rcChanX5,
   appReportSections,
+  rcCombo,
+  probModel,
+  probDefaults,
+  x5VerdictView,
   get CAT_OV() {
     return CAT_OV;
   }
@@ -17500,7 +17622,7 @@ Dobór kont po nazwie: ${notes.join("; ")}. Sprawdź w widoku marki, czy to wła
     const regLbl = D.region === "EEA" ? "cały EOG" : COUNTRY_PL[D.region] || D.region;
     const head = `<div class="gres-head"><div><div class="kicker-s">Google Ads · Centrum przejrzystości</div><h2>${isCmp ? "Porównanie marek" : esc(r.name)}<span class="sub"> · ${esc(regLbl)}</span></h2></div>
       <div class="row"><button class="ghost mini" data-gx="xlsx" type="button">Excel</button><button class="ghost mini" data-gx="md" type="button">Plik dla AI</button><button class="ghost mini" data-gx="json" type="button">Zapisz analizę</button></div></div>
-      <div class="gmeta"><span>stan danych ${dPL(M.asof)}</span>${M.cov && M.cov.gap ? `<span class="warnpill">wykresy: dane do ${dPL(M.cov.date)}</span>` : ""}<span>okres ${dPL(M.start)} – ${dPL(M.asof)} · ${__dn(M.pDays)}</span>${M.prevW ? `<span>porównanie: ${dPL(M.prevW.s)} – ${dPL(M.prevW.e)}</span>` : `<span>bez okresu porównawczego</span>`}<span>${esc(D.src)}</span>${D.bytes ? `<span>${n1(D.bytes / 1e9)} GB z limitu BigQuery</span>` : ""}</div>
+      <div class="gmeta">${catActive() ? `<span class="warnpill">cała marka, bez zawężenia do kategorii „${esc(catLabel())}” (Google nie podaje tekstów reklam)</span>` : ""}<span>stan danych ${dPL(M.asof)}</span>${M.cov && M.cov.gap ? `<span class="warnpill">wykresy: dane do ${dPL(M.cov.date)}</span>` : ""}<span>okres ${dPL(M.start)} – ${dPL(M.asof)} · ${__dn(M.pDays)}</span>${M.prevW ? `<span>porównanie: ${dPL(M.prevW.s)} – ${dPL(M.prevW.e)}</span>` : `<span>bez okresu porównawczego</span>`}<span>${esc(D.src)}</span>${D.bytes ? `<span>${n1(D.bytes / 1e9)} GB z limitu BigQuery</span>` : ""}</div>
       ${gHorizonNote(M.hz)}
       ${gCovNote(M.cov)}
       <div class="tabs1" style="margin-top:14px">${R.length > 1 ? `<button type="button" class="t1${isCmp ? " on" : ""}" data-gv="cmp">Porównanie</button>` : ""}${R.map((x, i) => `<button type="button" class="t1${!isCmp && r === x ? " on" : ""}" data-gv="${i}"><i class="sw" style="background:${x.color}"></i>${esc(x.name)}<span class="t1i">${x.index}</span></button>`).join("")}</div>
@@ -17900,7 +18022,7 @@ Dobór kont po nazwie: ${notes.join("; ")}. Sprawdź w widoku marki, czy to wła
     L.push(
       `# RivalCore · reklamy konkurencji w Google (${this.data.region})`,
       "",
-      `Okres: ${M.start} – ${M.asof}${M.prevW ? `; porównanie z ${M.prevW.s} – ${M.prevW.e}` : ""}. Źródło: Google Ads Transparency Center (oficjalny zbiór Google w BigQuery). Koszt to szacunek (wyświetlenia × CPM z założeń), a nie wydatki.`,
+      `Okres: ${M.start} – ${M.asof}${M.prevW ? `; porównanie z ${M.prevW.s} – ${M.prevW.e}` : ""}. Źródło: Google Ads Transparency Center (oficjalny zbiór Google w BigQuery). Koszt to szacunek (wyświetlenia × CPM z założeń), a nie wydatki.${catActive() ? ` Liczby dotyczą całej marki: zawężenie do kategorii „${catLabel()}” działa tylko w Mecie i LinkedInie (Google nie podaje tekstów reklam).` : ""}`,
       "",
       ...M.cov && M.cov.gap ? [`> **Uwaga przy czytaniu wykresów:** dane Google kończą się ${M.cov.date}. Ostatnie ${M.cov.weeks} tyg. to brak danych, a nie zerowe wydatki konkurencji — na wykresach ten odcinek jest zakreskowany, a linie urwane.`, ""] : [],
       "## Polecenie dla AI",
@@ -22233,6 +22355,10 @@ body.fx-noest .fx-own[data-src="meta"] .fx-f:has([data-own^="cpm"]),body.fx-noes
 .fx-lib{display:inline-flex;align-items:center;gap:4px;color:var(--accent);font-size:12.5px;font-weight:600;text-decoration:none;white-space:nowrap}
 .fx-lib:hover{text-decoration:underline}
 .fx-h4 .fx-lib{margin-left:auto;font-size:11.5px;font-weight:500}
+.fx-accs{display:grid;gap:6px}
+.fx-accr{display:flex;gap:6px;align-items:center}
+.fx-accr input{flex:1;min-width:0}
+.fx-acca{justify-self:start}
 .fx-accl{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin:6px 0 2px}
 .fx-accl .hint{margin:0}
 /* źródła raportów i analiz: definicje */
@@ -22271,7 +22397,7 @@ body.fx-noest .bh-auto{display:inline}
 body.fx-noest .est{display:none!important}
 body:not(.fx-noest) .only-noest{display:none!important}
 body.fx-noest #resultsCard [data-tab="budget"],body.fx-noest #resultsCard [data-tab="sov"],
-body.fx-noest [data-gtab="sov"],body.fx-noest [data-gtab="bud"],body.fx-noest [data-ttab="sov"]{display:none!important}</style>
+body.fx-noest [data-ch="razem"],body.fx-noest [data-gtab="sov"],body.fx-noest [data-gtab="bud"],body.fx-noest [data-ttab="sov"]{display:none!important}</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="bdLogo" viewBox="0 0 729.5 262.5"><path fill="currentColor" fill-rule="evenodd" d="M245.5 262.2C245.7 262 245.8 257.1 245.8 242.0C245.8 222.5 245.7 222 245.3 221.8C245 221.6 241.2 221.5 234.7 221.5C226.3 221.5 224.5 221.6 224.3 221.8C224.1 222.1 224 224.9 224 231.8C224 237 223.9 241.4 223.8 241.5C223.7 241.7 179.7 241.7 123 241.7L22.4 241.6L22.3 131.4C22.3 49.9 22.3 21.1 22.5 20.8C22.8 20.6 38.9 20.5 123.3 20.6C178.5 20.6 223.8 20.7 223.9 20.8C223.9 20.9 224 29.7 224 40.5C224 54.7 224.1 60.2 224.3 60.4C224.5 60.7 226.4 60.7 234.8 60.7C240.4 60.7 245.1 60.7 245.4 60.6C245.7 60.5 245.8 57.6 245.8 30.5C245.8 7.6 245.7 0.5 245.4 0.3C245.2 0.1 217.6 0 122.8 0.0C2.2 0 0.5 0 0.3 0.5C-0.1 1.2 -0.1 261.3 0.3 262.0C0.5 262.5 2.2 262.5 122.8 262.5C217.6 262.5 245.2 262.4 245.5 262.2Z M474.9 210.0C479 209.6 485.4 208.1 487.5 207.1C487.8 206.9 488.3 206.7 488.5 206.7C488.7 206.7 489.4 206.4 490.1 206.0C490.8 205.6 491.7 205.1 492 204.9C493.7 204.1 498.6 200.1 500.4 198.1C502.2 196.2 504.5 192.9 505.2 191.2C505.5 190.6 505.8 190 506 189.8C506.7 188.6 507.9 185 508.6 181.9C509.1 179.7 509.1 179.1 509.2 142.5C509.2 121.1 509.2 105.3 509 105.2C508.9 105.1 505.9 105 502.2 105.0C496.3 105 495.6 105.1 495.3 105.4C495.1 105.8 495 107.2 495 111.7C495 114.9 495 117.6 494.9 117.7C494.8 117.8 493.6 116.6 493 115.5C492.3 114.3 489 111.2 487.2 110.0C485.3 108.7 481.6 106.7 481.1 106.8C480.9 106.8 480.4 106.6 479.9 106.3C479.5 106.1 478.4 105.8 477.5 105.6C476.6 105.4 475.3 105.2 474.6 105.0C473.9 104.8 471.3 104.7 468.2 104.7C463.9 104.7 462.8 104.8 461 105.2C459.8 105.5 458.5 105.8 458.2 105.8C457.9 105.8 457.2 106 456.7 106.3C456.2 106.5 455.5 106.8 455.3 106.8C454.8 106.8 454.2 107 450.4 108.9C447.3 110.5 446.2 111.3 443.3 114.3C439.5 118 437 121.9 435.6 126.2C435.3 127.4 434.8 128.6 434.7 128.8C434.6 129.1 434.4 130.2 434.2 131.3C434.1 132.5 433.9 133.8 433.7 134.4C433.5 135 433.4 137.6 433.4 140.6C433.4 146.2 433.8 150.2 434.8 153.1C435 153.9 435.3 154.8 435.3 155.0C435.3 155.2 435.4 155.7 435.6 156.0C435.8 156.4 436.1 157.1 436.3 157.7C436.4 158.2 436.7 158.8 436.9 159.1C437.1 159.4 437.2 159.7 437.2 159.9C437.2 160.2 439.5 163.9 440.4 165.2C442.3 167.7 447.8 172.8 448.7 172.8C448.8 172.8 449.1 173 449.4 173.2C449.6 173.5 450 173.8 450.3 173.8C450.5 173.8 451 174 451.3 174.2C451.7 174.5 452.1 174.8 452.2 174.8C452.4 174.8 453 175 453.6 175.2C455.4 176 457.3 176.7 459.8 177.3C462 177.8 462.6 177.9 468.4 177.9C474.1 177.8 474.8 177.8 476.2 177.3C477.1 177 478.1 176.8 478.3 176.8C478.6 176.8 479.2 176.6 479.6 176.4C480 176.2 481.2 175.7 482.1 175.4C483.1 175 484.2 174.5 484.5 174.2C484.8 174 486 173.3 487 172.6C489.1 171.2 491.7 168.7 493.2 166.5C495 164.1 495.1 164.2 495 171.1C495 175 494.8 177.6 494.6 178.7C494.4 179.6 494.3 180.6 494.3 180.9C494.2 181.6 492.8 185.1 491.5 187.5C489.9 190.4 485.7 194.2 482.5 195.6C482 195.8 481.3 196.2 481 196.4C480.6 196.6 480.1 196.8 479.8 196.8C479.6 196.8 478.9 197 478.4 197.2C477.8 197.5 477 197.7 476.6 197.7C476.2 197.8 475 197.9 473.9 198.1C468.6 199.1 459.7 198.1 455.5 196.2C453.1 195.1 450.3 193.6 449.7 193.1C449.5 192.9 449.2 192.8 449.1 192.8C448.9 192.8 448.6 192.5 448.4 192.2C448.1 192 447.8 191.8 447.7 191.8C447.6 191.8 446.9 191.3 446.1 190.7C444.5 189.5 443.8 189.6 443.2 190.8C442.8 191.6 440.1 196.2 439.2 197.7C439 198.1 438.7 198.6 438.5 198.8C438.3 199.1 438.4 199.3 438.6 199.5C439 200 440.7 201.3 441.6 201.8C442 202.1 442.7 202.5 443.1 202.7C445 203.8 446.2 204.5 447.9 205.3C448.6 205.6 449.5 206 450 206.3C450.5 206.5 451.1 206.8 451.3 206.8C451.5 206.8 452.1 207 452.6 207.2C453.2 207.5 453.8 207.7 454 207.7C454.2 207.7 455.1 208 455.9 208.2C461.1 209.9 468.3 210.6 474.9 210.0Z M241.1 182.1C245.7 181.3 248.6 180.7 249.5 180.1C249.9 179.9 250.4 179.8 250.6 179.8C251 179.8 257.6 176.6 258.8 175.8C261.8 173.8 266.8 169.5 267 168.6C267.2 168.2 256 156.8 255.5 156.8C255.3 156.8 254.8 157 254.5 157.4C252.6 159.4 248.7 161.7 245.2 163.0C241.4 164.4 235.2 165.1 232.2 164.5C229.7 164 228.1 163.5 227.2 163.1C226.8 162.9 226.2 162.6 225.9 162.4C223.7 161.3 222.3 160.2 220.3 158.2C218.4 156.1 216 151.8 215.9 150.2L215.9 149.4L243.2 149.3C262.9 149.3 270.7 149.2 270.9 149.0C271.2 148.7 271.2 147.6 271.2 143.4C271.2 140.5 271.1 137.5 271 136.8C270.9 136 270.7 134.4 270.5 133.2C270.3 132.1 270 130.4 269.7 129.6C269.5 128.8 269.2 127.9 269.2 127.6C269.2 127.3 269 126.7 268.8 126.1C268.5 125.6 268.3 125 268.3 124.8C268.3 124.6 268 124.1 267.8 123.5C267.5 123 267 122.1 266.7 121.4C263.9 115.4 258 109.5 252.2 106.8C248.4 105 245.8 104.3 240.2 103.4C237 102.9 228.3 102.9 226 103.4C225.1 103.6 224 103.7 223.6 103.7C223.1 103.7 222.1 104 221.3 104.2C220.5 104.5 219.7 104.8 219.4 104.8C219.1 104.8 218.4 105 217.9 105.2C217.3 105.5 216.7 105.7 216.5 105.7C216.3 105.7 215.9 105.9 215.6 106.1C215.3 106.3 214.7 106.6 214.1 106.7C213.6 106.9 213 107.2 212.8 107.3C212.6 107.5 212.2 107.7 211.8 108.0C208.4 109.8 204.3 113.1 202.1 115.8C199.3 119.1 198.3 120.8 195.8 126.1C195.5 126.9 195.1 128.3 194.5 130.5C194.3 131.1 194 132.2 193.8 133.0C192.7 137.1 192.7 148.6 193.9 153.3C194.5 155.9 195.3 158.3 195.8 159.4C196.6 161.3 197.8 163.6 198.4 164.6C198.7 165.2 199.1 165.8 199.2 166.1C201.2 169.8 207.7 175.8 211.9 177.7C212.2 177.8 213.1 178.3 214 178.7C215.9 179.6 218.2 180.4 219.6 180.8C220.2 180.9 221.1 181.2 221.6 181.4C222.2 181.6 223 181.7 223.5 181.7C224 181.8 224.9 181.9 225.5 182.0C228.6 182.8 236.8 182.8 241.1 182.1Z M600 182.0C601.2 181.8 602.8 181.5 603.7 181.2C604.6 181 605.5 180.8 605.7 180.8C606 180.8 606.4 180.6 606.6 180.4C606.9 180.2 607.4 180 607.8 179.9C608.4 179.7 610.3 178.9 611 178.5C614.3 176.6 614.3 176.7 614.2 175.9C614.2 175.5 614.1 174.8 613.9 174.4C613.6 174 613.4 173.1 613.2 172.4C613.1 171.8 612.8 170.9 612.6 170.5C612.4 170.2 612.2 169.7 612.2 169.4C612.2 169.1 612 168.4 611.8 167.9C611.5 167.3 611.3 166.7 611.3 166.6C611.2 166.1 610.5 165.9 610.1 166.3C609.8 166.5 609 166.9 608.2 167.2C607.5 167.5 606.5 168 606.1 168.2C603.2 169.5 598.1 170 595.9 169.2C593.4 168.2 591.6 166.6 590.8 164.8C589.6 162.1 589.6 161.6 589.6 139.2L589.6 118.1L601.2 118.1C610.1 118 612.9 117.9 613 117.7C613.2 117.5 613.2 115.3 613.2 112.8C613.2 110.2 613.2 108 613 107.8C612.9 107.6 610.1 107.5 601.2 107.4L589.6 107.4L589.6 97.4C589.5 90.5 589.4 87.3 589.2 87.1C589 86.8 587.6 86.8 582.7 86.8C579.3 86.8 576.4 86.8 576.1 86.9C575.8 87 575.8 88.2 575.8 97.0C575.8 104.4 575.7 107 575.4 107.2C575.2 107.4 573.8 107.5 570.4 107.5C567 107.5 565.5 107.6 565.3 107.8C564.9 108.2 564.9 117.3 565.3 117.7C565.5 117.9 567 118 570.4 118.0C573.8 118 575.2 118.1 575.4 118.3C575.7 118.5 575.8 123.8 575.8 140.6C575.8 163.6 575.9 167 576.9 168.9C577.1 169.3 577.2 169.8 577.2 170.1C577.3 170.7 579.1 174.2 580.2 175.5C584.4 180.6 591.8 183 600 182.0Z M152.9 181.4C157.6 180.7 158.8 180.5 159.9 180.1C160.5 179.9 161.2 179.8 161.5 179.8C161.8 179.8 162.6 179.5 163.3 179.2C166.6 177.9 167.2 177.7 167.6 177.5C171 175.7 172.5 174.8 174.5 173.2C176.7 171.4 179.2 168.3 180.1 166.4C180.5 165.6 180.9 165 181 164.9C181.1 164.8 181.3 164.5 181.3 164.3C181.3 164.1 181.4 163.5 181.6 163.2C181.8 162.8 182.2 161.6 182.4 160.7C184.5 151.2 182.2 141.8 176.3 135.4C174.2 133.3 171.2 131.2 168.7 130.1C167.8 129.8 166.8 129.3 166.3 129.1C165.9 128.9 165.3 128.8 164.9 128.8C164.1 128.8 163.5 128.5 163.5 128.2C163.5 128.1 164.1 127.7 164.9 127.3C167.8 126 168.9 125.4 170.6 124.1C172.5 122.7 174.6 120.6 175.3 119.5C176.7 117.3 178.2 114.1 178.2 113.6C178.2 113.4 178.5 112.7 178.7 111.8C179.7 108.9 179.6 102.1 178.6 99.0C177.4 95.1 174.9 91.3 172.3 89.1C171 87.9 167.8 85.8 167.6 85.7C167.5 85.7 167.1 85.5 166.8 85.2C166.4 85 166 84.8 165.8 84.8C165.6 84.8 165.2 84.6 164.8 84.3C164.1 83.8 158.1 81.8 157.4 81.8C157.1 81.8 156.2 81.6 155.4 81.4C151.8 80.4 147.1 80.3 121.7 80.3C103.1 80.3 97.3 80.3 97 80.6C96.6 81 96.6 181.4 97.1 181.6C97.2 181.7 109.3 181.7 123.9 181.7C145.5 181.7 150.8 181.7 152.9 181.4Z M340.5 181.0C342.1 180.7 343.9 180.3 344.5 180.1C345.1 179.9 345.9 179.7 346.2 179.7C346.6 179.7 347.3 179.5 347.9 179.2C348.4 179 349 178.8 349.2 178.8C349.6 178.8 353.9 177 354.8 176.5C355 176.4 356.1 175.7 357.4 175.0C358.6 174.3 359.8 173.6 360 173.5C360.2 173.4 360.9 172.9 361.5 172.6C366.7 169.3 372.8 162.9 375.9 157.3C377.1 155.2 379.2 150.9 379.2 150.5C379.2 150.4 379.5 149.8 379.7 149.3C380.3 148.1 380.7 147 381.1 145.2C381.3 144.5 381.6 143.2 381.8 142.4C383.3 136.5 383.4 125.7 382 119.5C381.3 116.4 381 115.5 380.6 114.2C380.4 113.5 380 112.4 379.7 111.9C379.5 111.3 379.1 110.3 378.7 109.5C378.4 108.7 378.1 108 378 107.8C377.8 107.5 377.6 107.1 377.4 106.8C376.6 105.1 374.1 101.2 372.4 99.2C368.4 94.2 361.7 88.7 356.9 86.4C352.7 84.5 351 83.8 350.5 83.7C350.3 83.7 349.7 83.5 349.1 83.2C348.6 83 348 82.8 347.8 82.8C347.6 82.8 346.7 82.5 345.8 82.3C339.3 80.4 337.1 80.3 311.3 80.3C290 80.3 289.5 80.3 289.3 80.7C288.9 81.5 288.9 181.1 289.3 181.5C289.6 181.7 294.7 181.8 313.6 181.7C337.1 181.6 337.7 181.6 340.5 181.0Z M414.8 181.5C415.2 181.2 415.2 180.5 415.2 143.3C415.2 113.2 415.2 105.3 414.9 105.1C414.8 105 411.7 104.9 408.1 105.0L401.6 105.1L401.6 143.2L401.6 181.4L407.9 181.5C411.3 181.6 414.2 181.7 414.2 181.7C414.2 181.7 414.5 181.6 414.8 181.5Z M657.1 181.5C661.5 180.8 665.9 179.6 668.1 178.4C668.4 178.3 669 177.9 669.5 177.7C671.6 176.6 675.5 173.6 676.1 172.5C676.4 172 676.7 171.8 677 171.8C677.3 171.9 677.4 172.5 677.5 176.6L677.6 181.4L683.8 181.4C689.8 181.5 690 181.5 690.3 181.0C690.4 180.6 690.5 172.4 690.4 152.7L690.4 124.9L689.8 123.4C689.5 122.6 689.2 121.7 689.2 121.4C689.2 121.1 689 120.5 688.8 120.1C688.5 119.7 688.3 119.2 688.3 119.0C688.2 118.5 686.3 115.4 685.2 114.1C683.9 112.6 681.4 110.3 680.2 109.7C679.3 109.2 678.7 108.9 677.7 108.2C677.3 107.9 676.9 107.7 676.7 107.7C676.5 107.7 676 107.6 675.6 107.4C674.6 106.8 671.6 105.9 669.2 105.4C664.8 104.4 653.9 104.4 650.2 105.4C649.5 105.6 648.6 105.7 648.2 105.7C647.5 105.7 644.5 106.6 643.1 107.3C642.5 107.5 641.9 107.7 641.7 107.7C641.6 107.8 640.9 108 640.1 108.3C635.7 110.4 634 111.3 633.9 111.5C633.8 111.6 633.5 111.8 633.3 111.8C633 111.8 632.7 111.9 632.5 112.1C632.3 112.3 631.8 112.7 631.4 112.9C631 113.1 630.3 113.5 630 113.6C629.6 113.8 629.1 114.3 628.8 114.6L628.2 115.2L628.7 115.8C629 116.1 629.2 116.5 629.2 116.6C629.2 116.7 629.7 117.4 630.2 118.2C630.7 119 631.8 120.6 632.5 121.7C633.7 123.4 634 123.8 634.5 123.8C634.9 123.7 635.3 123.6 635.4 123.5C635.5 123.4 635.9 123 636.5 122.7C637 122.5 637.7 122 638.1 121.7C638.5 121.5 639.2 121.1 639.5 121.0C639.8 120.8 640.3 120.6 640.5 120.5C641.4 120 644 118.8 644.2 118.8C644.4 118.8 645 118.5 645.6 118.3C650.4 116.2 658 115.4 663.5 116.5C667.4 117.3 669.9 118.5 672.6 121.0C675.6 123.8 677 127.5 677 132.7C677 134.7 676.9 135.8 676.7 136.0C676.5 136.2 673.2 136.2 663.6 136.2C650.3 136.2 645.9 136.5 642.9 137.3C641.9 137.5 640.9 137.8 640.6 137.8C640.1 137.8 639.3 138.1 636 139.7C633.5 140.9 630.2 143.4 628.9 145.0C627.6 146.4 626.2 148.5 626.2 148.8C626.2 149 626.1 149.4 625.9 149.7C625.7 150 625.2 151.3 624.9 152.6C624 155.7 624 161.6 624.8 163.9C625 164.7 625.2 165.5 625.2 165.8C625.2 166.1 625.4 166.6 625.6 167.0C625.8 167.3 626.4 168.5 626.9 169.6C628.4 172.7 631 175.5 634.9 178.1C635.4 178.4 636 178.7 636.1 178.7C636.3 178.7 636.8 179 637.4 179.2C639.8 180.4 641.6 180.9 645 181.5C646.5 181.7 655.5 181.8 657.1 181.5Z M729.2 181.4C729.7 181 729.6 75.5 729.2 74.9C728.9 74.5 728.3 74.5 722.3 74.6C718.7 74.6 715.7 74.7 715.6 74.8C715.5 75 715.4 181.2 715.6 181.5C715.9 181.9 728.8 181.8 729.2 181.4Z M547.2 181.0C547.7 180.3 547.6 106 547.2 105.4C546.9 105 546.3 105 540.2 105.1L533.6 105.1L533.6 143.0C533.5 163.8 533.6 181 533.6 181.2C533.7 181.4 535.3 181.5 540.4 181.5C546.7 181.5 547 181.5 547.2 181.0Z M647.9 170.5C643.7 169.4 642.4 168.7 640.4 166.6C638.5 164.8 637.6 163.1 637.1 160.8C636.7 158.7 636.7 157.8 637.1 155.7C637.6 153.5 638.2 152.3 639.7 151.0C641.7 149.1 643.6 148.2 647.1 147.4C649.2 147 650.6 146.9 663 146.8C672 146.7 676.6 146.8 676.8 147.0C677.2 147.4 677.1 155.1 676.6 156.6C675.5 159.9 675 160.9 672.6 163.4C669.4 166.9 664.4 169.5 658.5 170.5C657 170.8 648.9 170.8 647.9 170.5Z M303.6 168.5C303.6 168.4 303.5 151.5 303.5 131.0C303.5 101.6 303.6 93.6 303.8 93.5C304 93.3 310.5 93.3 318.4 93.3C333.1 93.3 337.8 93.5 340.1 94.4C340.7 94.6 341.4 94.7 341.8 94.7C342.1 94.8 342.8 95 343.4 95.2C343.9 95.5 344.5 95.7 344.7 95.7C345 95.7 347 96.5 347.8 97.0C348.1 97.1 348.5 97.4 348.8 97.5C351.4 98.8 352.9 99.9 355.1 101.6C358.4 104.2 361.1 107.4 363.1 110.8C363.6 111.6 364.3 112.8 364.7 113.3C365 113.8 365.2 114.4 365.2 114.6C365.2 114.7 365.5 115.3 365.8 115.8C366 116.3 366.3 116.9 366.3 117.1C366.3 117.2 366.4 117.7 366.6 118.1C366.8 118.5 367.2 119.5 367.4 120.4C367.5 121.2 367.8 122.3 368 122.9C368.3 124.4 368.8 128.6 368.8 131.0C368.7 133.9 368.1 139.5 367.6 140.6C367.4 141.1 367.2 141.7 367.2 142.1C367.2 142.4 367 143.1 366.8 143.6C366.5 144.2 366.3 144.8 366.3 145.1C366.3 145.3 366 145.9 365.8 146.5C365.5 147 365.2 147.7 365 148.0C364.4 149.4 363.6 150.8 361.5 153.9C360.3 155.7 355.2 160.6 352.8 162.2C351.5 163.1 350.4 163.8 350.3 163.8C350.3 163.8 349.9 164 349.6 164.2C349.2 164.5 348.8 164.8 348.5 164.8C348.3 164.8 347.8 165 347.5 165.2C347.2 165.5 346.7 165.7 346.5 165.7C346.4 165.7 345.8 165.9 345.4 166.1C344.2 166.7 341.5 167.5 340.4 167.8C335 168.8 335.6 168.7 319.5 168.7C309.9 168.7 303.7 168.7 303.6 168.5Z M466.9 166.5C464.6 166.2 461.9 165.5 461.4 165.1C461.1 164.9 460.6 164.8 460.3 164.8C460 164.8 459.7 164.6 459.6 164.5C459.6 164.4 458.8 163.9 457.9 163.4C456.1 162.4 453.2 159.7 451.6 157.5C449.3 154.4 447.9 151 446.9 146.6C446.1 142.9 446.6 134.9 447.9 132.5C448.1 132.1 448.2 131.7 448.2 131.5C448.2 131.2 449.5 128.7 450.1 127.6C452.2 124.2 454.5 121.8 457.2 120.0C458.2 119.3 459.1 118.7 459.2 118.7C459.3 118.7 459.8 118.5 460.4 118.2C460.9 118 461.5 117.8 461.7 117.8C461.9 117.8 462.3 117.6 462.7 117.4C463.1 117.2 464.6 116.8 466 116.5C470.1 115.6 476.7 116.1 479.2 117.4C479.5 117.6 480 117.8 480.2 117.8C480.6 117.8 481.7 118.3 484.3 119.7C485.7 120.5 489.7 124.5 490.9 126.4C491.5 127.2 492.3 128.7 492.7 129.6C493.2 130.6 493.6 131.6 493.8 131.8C493.9 132 494.3 133.4 494.6 134.9C495.2 137.3 495.3 138.1 495.3 141.5C495.3 146.4 494.7 148.9 492.6 153.4C491.7 155.3 491.2 156.1 489.7 158.0C488.3 159.7 485.6 162.2 484.6 162.8C479.5 165.7 479.1 165.9 476.4 166.5C475.2 166.8 468.7 166.8 466.9 166.5Z M119.6 162.4C119.5 162.2 119.4 156.9 119.5 150.6L119.6 139.1L133.6 139.1C149.3 139.1 149.5 139.2 153.1 140.9C155.5 142.1 157.7 144.3 158.6 146.6C159.4 148.5 159.5 152.2 158.8 153.7C157.1 157.6 155.8 159 153 160.3C152.1 160.7 151.2 161.1 151 161.3C150.3 161.6 147 162.3 144.8 162.5C143.6 162.6 137.5 162.7 131.2 162.7C121.5 162.7 119.7 162.7 119.6 162.4Z M215.1 136.0C214.8 135.5 215.3 133 215.8 131.8C216 131.2 216.2 130.6 216.2 130.4C216.2 130.2 216.5 129.8 216.7 129.5C217 129.1 217.5 128.3 217.9 127.7C218.6 126.4 220.7 124.2 221.8 123.4C222.2 123.1 222.9 122.6 223.2 122.4C224.1 121.7 225.5 121.1 227.7 120.3C231 119.3 237.7 119.6 240.4 121.1C240.7 121.2 241.4 121.6 242.1 122.0C243.5 122.7 246.7 125.7 247.4 127.0C249 130.2 249.5 131.4 249.9 134.6C250.2 136.4 251.4 136.2 232.4 136.2C220.4 136.2 215.2 136.2 215.1 136.0Z M119.8 120.8C119.5 120.6 119.5 118.4 119.5 110.0C119.5 104.2 119.6 99.3 119.6 99.2C119.7 99.1 125.3 99 132 99.0C147.5 99 149.1 99.3 152.4 102.1C154.1 103.5 154.9 104.8 155.5 106.8C156.5 109.8 156 113.6 154.3 116.0C153.2 117.6 150.9 119.3 148.7 120.1L146.9 120.8L133.5 120.9C126.1 121 120 120.9 119.8 120.8Z M412 91.2C414.4 90 415.8 88.5 416.6 86.1C417.7 82.9 416.4 78.3 413.9 76.4C412 75 411.1 74.7 408.2 74.7C405.8 74.7 405.5 74.7 404.1 75.4C402.3 76.4 401 77.8 400.1 79.7C399.2 81.7 399.2 84.9 400.1 86.8C400.9 88.6 402.2 90 403.9 91.0C405.5 91.9 406 92 408.8 91.9C410.4 91.8 411.1 91.7 412 91.2Z M544.6 91.0C549.1 88.4 550.4 82.6 547.5 78.1C546.6 76.8 545.9 76.2 544.2 75.4C543 74.7 542.6 74.7 540.2 74.7C537.8 74.7 537.5 74.7 536.1 75.4C534.3 76.4 533 77.8 532.1 79.7C531.6 80.8 531.5 81.5 531.5 83.4C531.5 84.6 531.6 85.8 531.7 85.9C531.8 86 532.1 86.5 532.2 87.0C532.8 88.9 535.9 91.5 537.9 91.8C538.3 91.9 539.6 91.9 540.9 91.9C542.9 91.8 543.3 91.7 544.6 91.0Z"/></symbol></svg>
