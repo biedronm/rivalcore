@@ -1,15 +1,15 @@
 https://biedronm.github.io/rivalcore/#konkurencja
 
-# RivalCore 31.10
+# RivalCore 31.11
 
-RivalCore to wewnętrzne narzędzie BeDigital do analizy reklam marki i jej konkurencji. Zbiera publiczne dane z bibliotek reklam (Meta, Google, TikTok, LinkedIn), liczy z nich aktywność, przekaz, oferty, odbiorców i szacowany koszt, a potem składa wszystko w raport dla klienta (HTML, PDF, PowerPoint, Excel, plik dla AI).
+RivalCore to wewnętrzne narzędzie do analizy reklam marki i jej konkurencji. Zbiera publiczne dane z bibliotek reklam (Meta, Google, TikTok, LinkedIn), liczy z nich aktywność, przekaz, oferty, odbiorców i szacowany koszt, a potem składa wszystko w raport dla klienta (HTML, PDF, PowerPoint, Excel, plik dla AI).
 
 To jeden plik `index.html`. Nie ma serwera ani instalacji. Otwierasz go w przeglądarce, łączysz źródła, wpisujesz marki i klikasz „Analizuj”.
 
-- Wersja: **31.10** (30.11.2026), w kodzie `RCV = "31.10"`. 31.10 domyka raport bez wydatków we wszystkich eksportach (Excel, PowerPoint, plik dla AI) i dodaje znacznik estymacji w raporcie. Wcześniej, 31.9: To połączenie dwóch linii: 31.8 (kategoria, nowy raport, komentarze, kolejność sekcji, raport danych, raporty bez Mety) i naszej pracy nad estymacjami („Raport bez wydatków”).
-- Testy: **65/65** w przeglądarce + testy jednostkowe. Od 31.9 wszystko jest znowu w źródłach (`src/`), a `index.html` powstaje z `npm run build` (rozdział 13).
+- Wersja: **31.11** (3.12.2026), w kodzie `RCV = "31.11"`. 31.11: liczby przeliczają się w trakcie pisania (bez dodatkowego klikania), nowa zakładka „Szukaj kont” ze sprawdzaniem po linku, czy konto Meta albo Google prowadzi teraz reklamy (rozdział 6a), większy napis RivalCore. Wcześniej, 31.10 domyka raport bez wydatków we wszystkich eksportach (Excel, PowerPoint, plik dla AI) i dodaje znacznik estymacji w raporcie. Wcześniej, 31.9: To połączenie dwóch linii: 31.8 (kategoria, nowy raport, komentarze, kolejność sekcji, raport danych, raporty bez Mety) i naszej pracy nad estymacjami („Raport bez wydatków”).
+- Testy: **79/79** w przeglądarce + testy jednostkowe. Od 31.9 wszystko jest znowu w źródłach (`src/`), a `index.html` powstaje z `npm run build` (rozdział 13).
 - Wdrożenie docelowe: `index.html` w repozytorium `biedronm/rivalcore`, adres `https://biedronm.github.io/rivalcore/`.
-- **Stan wdrożenia:** na GitHub Pages nadal jest 29.1 (bez TikToka i LinkedIna). Wersje 30.0–31.10 są gotowe w paczkach i czekają na zgodę BeDi na wypchnięcie.
+- **Stan wdrożenia:** na GitHub Pages nadal jest 29.1 (bez TikToka i LinkedIna). Wersje 30.0–31.11 są gotowe w paczkach i czekają na zgodę BeDi na wypchnięcie.
 
 ## Spis treści
 
@@ -19,6 +19,7 @@ To jeden plik `index.html`. Nie ma serwera ani instalacji. Otwierasz go w przegl
 4. [Połączenia: jednorazowa konfiguracja](#4-połączenia-jednorazowa-konfiguracja)
 5. [Ekran startowy: pięć kroków](#5-ekran-startowy-pięć-kroków)
 6. [Wyniki](#6-wyniki)
+6a. [Szukaj kont](#6a-szukaj-kont-od-3111)
 7. [Raporty i eksporty](#7-raporty-i-eksporty)
 8. [Jak liczymy](#8-jak-liczymy)
 8a. [Kategoria produktu](#8a-kategoria-produktu)
@@ -81,17 +82,15 @@ Przeglądarka: Chrome albo Edge.
 
 Do repo trafia tylko `index.html` (i ewentualnie źródła). Żadnych kluczy, tokenów ani ID kont.
 
-### Zawartość paczki 31.10
+### Zawartość paczki 31.11
 
-- `index.html`: gotowe narzędzie 31.10, zbudowane ze źródeł.
-- `rivalcore-31.10-zrodla.zip`: kod źródłowy z testami (stan z repozytorium roboczego, wszystkie zmiany 31.5–31.10 są w `src/`).
-- `przyklad-raportu-bez-estymacji-31.10.html`, `przyklad-raportu-z-estymacjami-31.10.html`: ten sam raport na danych testowych z odznaczonym i zaznaczonym polem estymacji.
-- `przyklad-raportu-bez-mety-tiktok-31.10.html`: raport z samego TikToka (bez analizy Mety), na atrapie API z testów.
-- `zrzuty/`: ekran wyników i okładka raportu bez estymacji i z estymacjami (komputer i telefon) oraz raport bez Mety.
-- `worker/rivalcore-proxy.js`: pośrednik TikTok + LinkedIn (Cloudflare Worker). `worker/tiktok-proxy.js` to starszy pośrednik tylko dla TikToka, działa dalej.
-- `test-linkedin.mjs`: skrypt do sprawdzenia parametrów LinkedIna na prawdziwym tokenie.
-- `INSTRUKCJA-TikTok-LinkedIn.md`: instrukcja krok po kroku dla pośrednika, TikToka i LinkedIna.
-- `README-archiwum-do-31.4.md`: poprzednie README z pełnym dziennikiem zmian.
+- `index.html`: gotowe narzędzie 31.11, zbudowane ze źródeł.
+- `rivalcore-31.11-zrodla.zip`: kod źródłowy z testami (wszystkie zmiany do 31.11 są w `src/`).
+- `przyklad-raportu-meta-google-31.11.html`: pełny raport HTML (Meta + Google, z estymacjami wydatków) na wymyślonych markach Kwiatkowa Drogeria, Zielony Koszyk i Perła Kosmetyki oraz zmyślonych liczbach. Pasek u dołu mówi wprost, że dane są przykładowe. Perła Kosmetyki ma w Google dwóch reklamodawców (marka i dystrybutor), liczonych razem.
+- `przyklad-raportu-meta-google-31.11.pdf`: ten sam przykładowy raport jako PDF (ścieżka „Raport — PDF” z narzędzia, pełny raport, 175 stron A4), z paskiem „DANE PRZYKŁADOWE” na każdej stronie.
+- `zrzuty/przed/` i `zrzuty/po/`: pasek z napisem RivalCore, sandbox korekt po wpisaniu liczby (przed: bez zmiany, po: przeliczone), zakładka „Szukaj kont” (ciemny, jasny, telefon).
+- `worker/rivalcore-proxy.js`: pośrednik TikTok + LinkedIn (Cloudflare Worker), bez zmian. `worker/tiktok-proxy.js`: starszy pośrednik tylko dla TikToka.
+- `test-linkedin.mjs`, `INSTRUKCJA-TikTok-LinkedIn.md`, `README-archiwum-do-31.4.md`: bez zmian względem 31.10.
 
 ## 4. Połączenia: jednorazowa konfiguracja
 
@@ -234,6 +233,36 @@ Narzędzia obok wyników:
 - **Źródła raportów i analiz** (dawniej „Lupa detektywa”): oznacza bloki jako czyste dane, obliczenia, poszlaki albo dedukcję. Domyślnie włączone, definicje w rozwijanej sekcji. Dymki „Skąd to?” przy liczbach pokazują rachunek na danych tej analizy.
 - **Migawki:** zapisują się po każdej analizie, zakładka „Zmiany” pokazuje różnice przy kolejnej (najwcześniej następnego dnia).
 - **Tryb „dla klienta”:** ukrywa klucze, pośredników, oznaczenia źródeł i metodologię, zostawia wyniki i wnioski.
+
+## 6a. Szukaj kont (od 31.11)
+
+Zakładka obok „Konkurencja”, „Wyniki kont” i „Połączenia”. Pomaga znaleźć właściwą stronę w Bibliotece Reklam Meta i właściwego reklamodawcę w Centrum przejrzystości Google, zanim wpiszesz je do marki.
+
+- **Wpisujesz** nazwę marki, opcjonalnie domenę (np. `rossmann.pl`) i kraj (domyślnie ten z kroku 3). „Szukaj” pyta Metę i Google równolegle.
+- **Meta (wymaga tokenu):** API nie ma wyszukiwarki stron, więc pobieramy do 600 reklam z nazwą (i do 400 z domeną) i grupujemy je po stronie. Przy każdej stronie: page_id, liczba reklam i aktywnych, okres emisji, jaki odsetek reklam prowadzi na podaną domenę (z podpisu linku pod reklamą) i czy pasuje nazwa. Poziom: **pewne** (co najmniej połowa reklam na domenę albo ta sama nazwa), **możliwe** (nazwa zaczyna się tak samo jako osobne słowo albo co piąta reklama na domenę), **słabe**.
+- **Google (wymaga logowania Google / BigQuery):** to samo zapytanie co „Znajdź” w kroku 4: nazwa wyświetlana, nazwa firmy albo płatnik zawiera szukane słowo, reklamy w wybranym kraju. Przy każdym: ID `AR…`, firma, kraj, weryfikacja, liczba reklam, ostatnia reklama. **Pewne** = ta sama nazwa i zweryfikowany.
+- **Linki:** do każdej strony Meta (`view_all_page_id`), każdego reklamodawcy Google (`/advertiser/AR…`) i wyszukiwania po słowie i domenie w obu bibliotekach. Działają też bez tokenu i logowania.
+- **Zapis do marki:** wybierasz markę z kroku 3 (albo „nowy konkurent” / „Twoja marka”, gdy jej jeszcze nie ma) i klikasz „Zapisz do marki”. Strona Meta trafia do kont marki (to samo pole co w kroku 4, do 10 kont), reklamodawca Google do przypisania Google tej marki. Żeby zapamiętać na stałe, zapisz zestaw klienta w kroku 5.
+- **Kilka kont naraz:** przy każdym kandydacie jest pole do zaznaczenia, pierwszy pasujący ma znacznik „najpewniej marka”, a reklamodawcy Google z tą samą nazwą firmy znacznik „ta sama firma”. „Zapisz zaznaczonych do marki” zapisuje wszystkie zaznaczone do jednej marki i ich wyniki liczą się razem (suma reklam, zasięgu i kosztu). To ważne zwłaszcza w Google: pod jedną stroną często reklamuje się kilku reklamodawców (sama marka, dystrybutor, sieć partnerska, agencja, oddział w innym kraju).
+
+### Sprawdzenie konta po linku: czy prowadzi teraz reklamy
+
+W polu „Masz link? Sprawdź, czy konto prowadzi reklamy” wklejasz link i klikasz „Sprawdź” (albo Enter). Wynik: **Prowadzi reklamy** / **Nie prowadzi teraz reklam**, liczba aktywnych reklam, kraje (ile aktywnych reklam w każdym), od kiedy emituje najstarsza z aktywnych, przy Mecie miejsca emisji (Facebook, Instagram…), przy braku aktywnych data ostatniej reklamy. Potem „Zapisz do wybranej marki”.
+
+Meta (wymaga tokenu Meta). Jakie linki działają:
+- link z Biblioteki Reklam (`view_all_page_id=…`), `facebook.com/profile.php?id=…`, `facebook.com/pages/Nazwa/123…`, samo page_id: page_id od razu,
+- `facebook.com/nazwastrony` i `fb.me/nazwastrony` (także `m.facebook.com`): najpierw próbujemy Graph API; zwykły token Biblioteki Reklam zwykle nie ma uprawnień do odczytu stron, więc wtedy szukamy w reklamach strony o dokładnie tej nazwie. Jeśli nie ma jednoznacznego trafienia, pokazujemy najbliższe strony z przyciskiem „Sprawdź tę stronę”,
+- BRAK FUNKCJI: link udostępnienia `facebook.com/share/…` (Facebook rozwija go dopiero po zalogowaniu), link do Instagrama (API nie szuka po koncie Instagrama), linki do postów, grup i wydarzeń. Wtedy wklej adres strony albo page_id.
+- Jak liczymy: reklamy tej strony ze statusem „aktywne” (do 500) w wybranym kraju albo we wszystkich krajach; kraje z rozbicia zasięgu UE i z kierowania (jedna reklama może liczyć się w kilku krajach). Reklamy spoza UE bez treści politycznych mogą się w API nie pojawić.
+
+Google (wymaga logowania Google / BigQuery):
+- działa link reklamodawcy z Centrum przejrzystości (`adstransparency.google.com/advertiser/AR…`, także link do konkretnej reklamy) i samo ID `AR…`,
+- BRAK FUNKCJI: zwykły adres strony firmy (np. `natura.pl`) albo link wyszukiwania po domenie. Publiczny zbiór BigQuery nie zawiera domen, więc narzędzie podaje wtedy link do wyszukiwania po domenie w Centrum przejrzystości (i w Mecie); wejdź w reklamodawcę i wklej jego link,
+- jak liczymy: „prowadzi reklamy” = co najmniej jedna reklama wyświetlona w ostatnich 10 dniach (Google dosyła dane z 1-3 dniowym opóźnieniem); kraje = ile takich reklam wyświetliło się w danym kraju; dodatkowo pierwsza i ostatnia wyświetlona reklama, firma, kraj firmy i weryfikacja.
+
+Bez tokenu albo logowania wynik to BRAK DOSTĘPU, a rozpoznane ID i tak można zapisać do marki.
+
+Czego nie ma (BRAK FUNKCJI, świadomie): szukania reklamodawcy Google po domenie wewnątrz narzędzia (publiczny zbiór BigQuery nie zawiera domen; daje się to zrobić tylko linkiem do Centrum przejrzystości albo płatnym API) i podpowiedzi z wyszukiwarek samych bibliotek (nie mają publicznego API, blokują zapytania z innych stron, a obchodzenie tego byłoby scrapowaniem wbrew regulaminom). Bez tokenu Meta i bez logowania Google zakładka pokazuje stan BRAK DOSTĘPU, a linki i wklejanie ID działają dalej.
 
 ## 7. Raporty i eksporty
 
@@ -497,7 +526,11 @@ Każde źródło pokazuje jeden z czterech stanów. Nie mylimy usterki z wynikie
 
 ### Otwarte błędy
 
-- Brak znanych otwartych błędów w 31.10 (65/65 testów). Ostatni naprawiony: wstążka zakładek wyników przyklejała się 48 px poniżej góry ekranu (naprawione w 31.4).
+- Brak znanych otwartych błędów w 31.11 (79/79 testów).
+- Naprawione w 31.11 (BŁĄD): stawki Google, TikToka i LinkedIna oraz wszystkie „Własne ustawienia tej marki” w kroku 4 przeliczały się dopiero po wyjściu z pola (klik obok, Tab, Enter), a pola Mety od razu. Teraz każde pole liczbowe przelicza się po ok. 0,5 s przerwy w pisaniu, kursor zostaje w polu, a wyjście z pola nie liczy drugi raz.
+- Naprawione w 31.11 (BŁĄD): po zmianie stawek Google, TikToka albo LinkedIna kafle „Meta i Google razem”, werdykt „W 5 sekund” i mapa postaw w widoku Mety zostawały ze starymi liczbami do kolejnego kliknięcia. Teraz odświeżają się razem.
+- Naprawione w 31.11 (BŁĄD): w sandboxie korekt wpisana korekta zasięgu albo realny budżet nie działały, dopóki nie zaznaczyło się „korekty włączone”, i nie było widać dlaczego. Teraz wpis sam zaznacza to pole, a sandbox liczy się bez „Przelicz” (przycisk został). Pola „Założenia dla poszczególnych marek” pokazują od razu to samo co sandbox.
+- Nowe w 31.11: pole liczbowe z nieczytelnym wpisem (np. literą) świeci na czerwono i do poprawki zostaje poprzednia wartość (wcześniej po cichu brana była wartość domyślna).
 
 ### BRAK FUNKCJI (świadomie nie ma, albo jeszcze nie ma)
 
@@ -578,7 +611,7 @@ Liczby i eksporty:
 - `src/tiktok/`, `src/linkedin/`: klienci API, analizy, panele.
 - `src/adapters/` + `src/model/ad.js`: wspólny model reklamy dla wszystkich źródeł.
 - `src/sov/`: udział w głosie ze wszystkich kanałów. `src/explorer/`: galeria, filtry, oś czasu.
-- `src/ui/layout.js`: ekran startowy w pięciu krokach. `src/ui/scope.js`: nadpisania marka → platforma. `src/ui/panel314.js`: panel 31.4 (rodzaj raportu, kraje, okresy, estymacje, (i), wstążka wyników). `src/report/noest.js`: raport bez wydatków (31.9, eksporty 31.10).
+- `src/ui/layout.js`: ekran startowy w pięciu krokach. `src/ui/live.js` (31.11): przeliczanie pól liczbowych w trakcie pisania. `src/finder/finder.js` (31.11): zakładka „Szukaj kont”. `src/ui/scope.js`: nadpisania marka → platforma. `src/ui/panel314.js`: panel 31.4 (rodzaj raportu, kraje, okresy, estymacje, (i), wstążka wyników). `src/report/noest.js`: raport bez wydatków (31.9, eksporty 31.10).
 - `src/report/runtime.js`, `src/styles/report.css`: raport HTML.
 - `src/core/`: wersja, formatowanie, daty, stany źródeł, styl Excela.
 - `worker/`: pośrednicy Cloudflare (wdrażani osobno).
@@ -613,6 +646,7 @@ Wzorzec testów zaktualizowany w 31.9 tylko o jedną zmianę z 31.6: arkusz „T
 
 Pełny dziennik zmian jest w `README-archiwum-do-31.4.md`.
 
+- **31.11** (3.12.2026): przeliczanie w trakcie pisania we wszystkich polach liczbowych (wcześniej część pól czekała na klik obok), sandbox korekt bez „Przelicz”, odświeżanie widoku Mety po zmianie stawek innych kanałów, zakładka „Szukaj kont” (Meta + Google, zapis kilku kont naraz do marki, sprawdzenie po linku, czy konto prowadzi teraz reklamy), większy napis RivalCore. Testy 79/79, liczby we wzorcu bez zmian.
 - **31.10** (30.11.2026): raport bez wydatków także w Excelu, PowerPoincie i pliku dla AI, bez zakładki „Kanały razem” na ekranie; znacznik „z / bez estymacji wydatków” w raporcie HTML i na okładce PDF; zestaw klienta pamięta wybór estymacji; wrócił przycisk „+ konto” (kilka stron jednej marki w Mecie), który od 31.2 był schowany w kroku 4 za jednym polem „po przecinku”. Kategoria produktu: nagłówki, werdykt i kafle bez mieszania zawężonej Mety z Google całej marki, podpisy „cała marka” przy Google i TikToku, przy wybranym okresie nagłówki, rankingi i eksporty liczą budżet jako średnią z okresu (prognoza osobno, podpisana), pozycja w PowerPoincie na tej samej bazie co udział. Testy 65/65.
 - **31.9** (30.11.2026): połączenie 31.8 z linią 31.4. Zmiany 31.5–31.8 przeniesione do źródeł, testy 59/59 (nowe: kategoria, komentarze, raport danych, raport bez Mety, odmiana dni, raport bez wydatków). Odznaczone estymacje = raport bez wydatków na ekranie i w raportach HTML/PDF.
 - **31.8** (27.11.2026): raport HTML i PDF bez analizy Mety (sam Google, TikTok, LinkedIn albo ich zestaw), z okładką „W 5 sekund” z danych kanału; strona LinkedIna w PDF; menu raportu HTML znów ma grupy historii, dopóki kolejność sekcji nie jest zmieniona.
