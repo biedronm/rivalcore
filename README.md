@@ -1,4 +1,4 @@
-https://biedronm.github.io/rivalcore/#konkurencja
+https://biedronm.github.io/rivalcore/
 
 # RivalCore 31.11
 
